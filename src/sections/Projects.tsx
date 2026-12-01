@@ -76,9 +76,9 @@ export default function Projects() {
 
       <AnimatePresence>
         {active && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[150] bg-black/72 backdrop-blur-sm p-4 flex items-center justify-center" onClick={() => setActive(null)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[150] bg-black/72 backdrop-blur-sm p-4 pt-24 md:pt-28 flex items-start md:items-center justify-center overflow-y-auto" onClick={() => setActive(null)}>
             <motion.div initial={{ y: 30, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.35 }}
-              onClick={(e) => e.stopPropagation()} className="glass max-w-4xl w-full rounded-[28px] overflow-hidden max-h-[90vh] overflow-y-auto">
+              onClick={(e) => e.stopPropagation()} className="glass max-w-4xl w-full rounded-[28px] overflow-hidden max-h-[calc(100vh-7rem)] md:max-h-[calc(100vh-8rem)] overflow-y-auto">
               <div className="relative aspect-video"><img src={active.image} alt={active.title} className="w-full h-full object-cover" />
                 <button onClick={() => setActive(null)} className="absolute top-4 right-4 w-10 h-10 rounded-full glass flex items-center justify-center text-white hover:bg-[#FF1F3D] transition"><X size={18} /></button>
               </div>
