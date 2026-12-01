@@ -1,5 +1,5 @@
 export const DATA = {
-  name: "Vikinesh",
+  name: "S. Vikinesh",
   shortName: "SV",
   firstLetter: "S",
   restName: "VIKINESH.",
