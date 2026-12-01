@@ -1,0 +1,251 @@
+﻿import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { usePortfolio } from "../lib/PortfolioContext";
+import { apiChangePassword, apiClearMessages, apiDeleteMessage, apiLogin, downloadJson, loadAdmin } from "../lib/adminStorage";
+import { DEFAULT_DATA } from "../lib/defaultData";
+import type { MessageItem, PortfolioData } from "../types/admin";
+
+const sections = ["Site & SEO","Profile","Hero","Navigation","UI & Layout","Headings","Stats","About Details","Skills","Projects","Education","Services","Tech Stack","Contact","Social Links","Theme","Messages","Backup","Settings"] as const;
+type Section = typeof sections[number];
+
+function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block"><div className="text-xs font-bold tracking-widest text-white/55 uppercase mb-2">{label}</div>{children}</label>; }
+function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF1F3D]/60 ${props.className||""}`} />; }
+function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF1F3D]/60 ${props.className||""}`} />; }
+function Btn({ children, onClick, kind="default", type="button", disabled }: any) { const cls = kind==="primary"?"bg-[#FF1F3D] text-white red-glow":kind==="danger"?"bg-red-500/15 text-red-300 border border-red-500/30":"bg-white/5 text-white border border-white/10"; return <button type={type} disabled={disabled} onClick={onClick} className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase hover:brightness-110 disabled:opacity-50 ${cls}`}>{children}</button>; }
+function Card({ title, children, actions }: any) { return <div className="glass rounded-2xl p-5 border border-white/10"><div className="flex items-center justify-between gap-3 mb-4"><h3 className="text-sm font-extrabold tracking-wider uppercase text-white">{title}</h3><div className="flex gap-2">{actions}</div></div>{children}</div>; }
+function listToText(arr: string[]) { return arr.join("\n"); }
+function textToList(v: string) { return v.split(/\r?\n|,/).map(s=>s.trim()).filter(Boolean); }
+
+function Login() {
+  const { setAdminSession } = usePortfolio();
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
+  const submit = async (e: FormEvent) => { e.preventDefault(); setLoading(true); setErr(""); try { const s = await apiLogin(username, password); setAdminSession(s); window.location.hash = "#admin"; } catch (e: any) { setErr(e.message || "Login failed"); } finally { setLoading(false); } };
+  return <div className="min-h-screen bg-[#07060A] text-white flex items-center justify-center p-4"><form onSubmit={submit} className="glass rounded-3xl p-8 w-full max-w-md space-y-4 border border-white/10"><div><div className="text-[#FF1F3D] text-xs font-bold tracking-[0.25em] uppercase mb-2">Admin Panel</div><h1 className="font-display text-4xl">Sign In</h1></div><Field label="Username"><Input value={username} onChange={e=>setUsername(e.target.value)} /></Field><Field label="Password"><Input type="password" value={password} onChange={e=>setPassword(e.target.value)} /></Field>{err && <div className="text-red-300 text-sm">{err}</div>}<Btn type="submit" kind="primary" disabled={loading}>{loading?"Signing in...":"Sign In"}</Btn><button type="button" className="text-white/50 text-xs underline" onClick={()=>window.location.hash=""}>Back to site</button></form></div>;
+}
+
+export default function AdminApp() {
+  const { data, setData, admin, setAdminSession, saveState, saveError, messages, refreshMessages, setMessages, resetData, importData } = usePortfolio();
+  const [section, setSection] = useState<Section>("Site & SEO");
+  const authed = !!admin?.token || !!loadAdmin()?.token;
+
+  useEffect(() => { if (authed) refreshMessages(); }, [authed]);
+  if (!authed) return <Login />;
+
+  const patch = (fn: (d: PortfolioData) => void) => setData((prev) => { const next = structuredClone(prev); fn(next); return next; });
+
+  return <div className="min-h-screen bg-[#07060A] text-white"><div className="flex min-h-screen">
+    <aside className="w-64 shrink-0 border-r border-white/10 p-4 sticky top-0 h-screen overflow-y-auto bg-black/20">
+      <div className="mb-5"><div className="text-[#FF1F3D] text-[10px] font-bold tracking-[0.25em] uppercase">Portfolio Admin</div><div className="font-display text-2xl mt-1">Dashboard</div><div className="text-xs text-white/45 mt-2">{saveState==="saving"?"Saving...":saveState==="saved"?"Saved - live everywhere":saveState==="error"?saveError||"Save failed":"Ready"}</div></div>
+      <nav className="space-y-1">{sections.map(s => <button key={s} onClick={()=>setSection(s)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${section===s?"bg-[#FF1F3D]/15 text-white border border-[#FF1F3D]/25":"text-white/65 hover:bg-white/5"}`}>{s}</button>)}</nav>
+      <div className="mt-6 space-y-2"><Btn onClick={()=>{window.location.hash="";}}>View Site</Btn><Btn kind="danger" onClick={()=>{setAdminSession(null); window.location.hash="";}}>Logout</Btn></div>
+    </aside>
+    <main className="flex-1 p-6 md:p-8 space-y-5 overflow-x-hidden">
+      <div className="flex items-center justify-between gap-4"><h2 className="font-display text-4xl">{section}</h2><div className="text-xs text-white/40">Signed in as {admin?.username || "admin"}</div></div>
+      {section==="Site & SEO" && <SiteSEO data={data} patch={patch} />}
+      {section==="Profile" && <Profile data={data} patch={patch} />}
+      {section==="Hero" && <HeroEditor data={data} patch={patch} />}
+      {section==="Navigation" && <NavigationEditor data={data} patch={patch} />}
+      {section==="UI & Layout" && <UILayoutEditor data={data} patch={patch} />}
+      {section==="Headings" && <Headings data={data} patch={patch} />}
+      {section==="Stats" && <StatsEditor data={data} patch={patch} />}
+      {section==="About Details" && <AboutDetailsEditor data={data} patch={patch} />}
+      {section==="Skills" && <SkillsEditor data={data} patch={patch} />}
+      {section==="Projects" && <ProjectsEditor data={data} patch={patch} />}
+      {section==="Education" && <EducationEditor data={data} patch={patch} />}
+      {section==="Services" && <ServicesEditor data={data} patch={patch} />}
+      {section==="Tech Stack" && <TechEditor data={data} patch={patch} />}
+      {section==="Contact" && <ContactEditor data={data} patch={patch} />}
+      {section==="Social Links" && <SocialEditor data={data} patch={patch} />}
+      {section==="Theme" && <ThemeEditor data={data} patch={patch} />}
+      {section==="Messages" && <MessagesEditor messages={messages} refresh={refreshMessages} setMessages={setMessages} />}
+      {section==="Backup" && <BackupEditor data={data} importData={importData} resetData={resetData} />}
+      {section==="Settings" && <SettingsEditor data={data} patch={patch} />}
+    </main>
+  </div></div>;
+}
+function SiteSEO({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Site & SEO"><div className="grid md:grid-cols-2 gap-4">
+    <Field label="Site Name"><Input value={data.site.name} onChange={e=>patch(d=>{d.site.name=e.target.value;})} /></Field>
+    <Field label="Short Name"><Input value={data.site.shortName} onChange={e=>patch(d=>{d.site.shortName=e.target.value;})} /></Field>
+    <Field label="SEO Title"><Input value={data.seo.title} onChange={e=>patch(d=>{d.seo.title=e.target.value;})} /></Field>
+    <Field label="OG Title"><Input value={data.seo.ogTitle} onChange={e=>patch(d=>{d.seo.ogTitle=e.target.value;})} /></Field>
+    <Field label="SEO Description" ><Textarea rows={3} value={data.seo.description} onChange={e=>patch(d=>{d.seo.description=e.target.value;})} /></Field>
+    <Field label="OG Description"><Textarea rows={3} value={data.seo.ogDescription} onChange={e=>patch(d=>{d.seo.ogDescription=e.target.value;})} /></Field>
+  </div></Card>;
+}
+function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Profile"><div className="grid md:grid-cols-2 gap-4">
+    <Field label="First Letter"><Input value={data.site.firstLetter} onChange={e=>patch(d=>{d.site.firstLetter=e.target.value;})} /></Field>
+    <Field label="Rest Name"><Input value={data.site.restName} onChange={e=>patch(d=>{d.site.restName=e.target.value;})} /></Field>
+    <Field label="Portrait URL"><Input value={data.site.portrait} onChange={e=>patch(d=>{d.site.portrait=e.target.value;})} /></Field>
+    <Field label="Portrait Alt"><Input value={data.site.portraitAlt||""} onChange={e=>patch(d=>{d.site.portraitAlt=e.target.value;})} /></Field>
+    <Field label="Location"><Input value={data.site.location||""} onChange={e=>patch(d=>{d.site.location=e.target.value;})} /></Field>
+  </div></Card>;
+}
+function AboutDetailsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <div className="space-y-4">
+    <Card title="Labels"><div className="grid md:grid-cols-2 gap-4"><Field label="Tech Label"><Input value={data.ui.aboutTechLabel} onChange={e=>patch(d=>{d.ui.aboutTechLabel=e.target.value;})} /></Field><Field label="Focus Label"><Input value={data.ui.aboutFocusLabel} onChange={e=>patch(d=>{d.ui.aboutFocusLabel=e.target.value;})} /></Field></div></Card>
+    <Card title="About Paragraphs"><Textarea rows={8} value={data.about.join("\n\n")} onChange={e=>patch(d=>{d.about=e.target.value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);})} /></Card>
+    <Card title="About Tech"><Textarea rows={4} value={listToText(data.aboutTech)} onChange={e=>patch(d=>{d.aboutTech=textToList(e.target.value);})} /></Card>
+    <Card title="About Focus"><Textarea rows={4} value={listToText(data.aboutFocus)} onChange={e=>patch(d=>{d.aboutFocus=textToList(e.target.value);})} /></Card>
+  </div>;
+}
+function HeroEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Hero"><div className="grid md:grid-cols-2 gap-4">
+    <Field label="Roles (one per line)"><Textarea rows={4} value={listToText(data.site.roles)} onChange={e=>patch(d=>{d.site.roles=textToList(e.target.value);})} /></Field>
+    <Field label="Hero Subtitle"><Input value={data.site.heroSubtitle} onChange={e=>patch(d=>{d.site.heroSubtitle=e.target.value;})} /></Field>
+    <Field label="Tagline"><Textarea rows={3} value={data.site.tagline} onChange={e=>patch(d=>{d.site.tagline=e.target.value;})} /></Field>
+    <Field label="Primary CTA"><Input value={data.ui.heroPrimaryCta} onChange={e=>patch(d=>{d.ui.heroPrimaryCta=e.target.value;})} /></Field>
+    <Field label="Secondary CTA"><Input value={data.ui.heroSecondaryCta} onChange={e=>patch(d=>{d.ui.heroSecondaryCta=e.target.value;})} /></Field>
+  </div></Card>;
+}
+function NavigationEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Navigation" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.ui.navLinks.push({label:"New",href:"#"});})}>Add Link</Btn>}>
+    <Field label="Navbar CTA"><Input value={data.ui.navCta} onChange={e=>patch(d=>{d.ui.navCta=e.target.value;})} /></Field>
+    <div className="space-y-2 mt-4">{data.ui.navLinks.map((l,i)=><div key={i} className="grid md:grid-cols-[1fr_1fr_auto] gap-2"><Input value={l.label} placeholder="Label" onChange={e=>patch(d=>{d.ui.navLinks[i].label=e.target.value;})} /><Input value={l.href} placeholder="#section" onChange={e=>patch(d=>{d.ui.navLinks[i].href=e.target.value;})} /><Btn kind="danger" onClick={()=>patch(d=>{d.ui.navLinks=d.ui.navLinks.filter((_,idx)=>idx!==i);})}>Remove</Btn></div>)}</div>
+  </Card>;
+}
+function UILayoutEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  const keys = data.ui.sectionOrder;
+  const move = (i:number,dir:number)=>patch(d=>{const a=d.ui.sectionOrder; const j=i+dir; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]];});
+  return <div className="space-y-4"><Card title="Section Order & Visibility"><div className="space-y-2">{keys.map((k,i)=><div key={k} className="flex items-center gap-3 border border-white/10 rounded-xl p-3"><label className="flex items-center gap-2 flex-1 text-sm"><input type="checkbox" checked={data.ui.sectionVisibility[k]!==false} onChange={e=>patch(d=>{d.ui.sectionVisibility[k]=e.target.checked;})} /> {k}</label><Btn onClick={()=>move(i,-1)}>Up</Btn><Btn onClick={()=>move(i,1)}>Down</Btn></div>)}</div></Card><Card title="Footer Links" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.ui.footerLinks.push({label:"New",href:"#"});})}>Add</Btn>}><div className="space-y-2">{data.ui.footerLinks.map((l,i)=><div key={i} className="grid md:grid-cols-[1fr_1fr_auto] gap-2"><Input value={l.label} onChange={e=>patch(d=>{d.ui.footerLinks[i].label=e.target.value;})} /><Input value={l.href} onChange={e=>patch(d=>{d.ui.footerLinks[i].href=e.target.value;})} /><Btn kind="danger" onClick={()=>patch(d=>{d.ui.footerLinks=d.ui.footerLinks.filter((_,idx)=>idx!==i);})}>Remove</Btn></div>)}</div></Card></div>;
+}
+function Headings({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <div className="space-y-4">{Object.entries(data.headings).map(([key,val]) => <Card key={key} title={key}><div className="grid md:grid-cols-2 gap-4">
+    <Field label="Eyebrow"><Input value={val.eyebrow} onChange={e=>patch(d=>{d.headings[key].eyebrow=e.target.value;})} /></Field>
+    <Field label="Title"><Input value={val.title} onChange={e=>patch(d=>{d.headings[key].title=e.target.value;})} /></Field>
+  </div></Card>)}</div>;
+}
+function SimpleList({title,items,onChange}:{title:string;items:string[];onChange:(i:string[])=>void}) {
+  return <Card title={title} actions={<Btn kind="primary" onClick={()=>onChange([...items,""])}>Add</Btn>}>
+    <div className="space-y-2">{items.map((it,i)=><div key={i} className="flex gap-2"><Input value={it} onChange={e=>{const n=[...items]; n[i]=e.target.value; onChange(n);}} /><Btn kind="danger" onClick={()=>onChange(items.filter((_,idx)=>idx!==i))}>X</Btn></div>)}</div>
+  </Card>;
+}
+function StatsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Stats" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.stats.push({value:1,suffix:"+",label:"NEW STAT"});})}>Add</Btn>}>
+    <div className="space-y-3">{data.stats.map((s,i)=><div key={i} className="grid md:grid-cols-4 gap-2 items-end border border-white/10 rounded-xl p-3">
+      <Field label="Value"><Input type="number" value={s.value} onChange={e=>patch(d=>{d.stats[i].value=Number(e.target.value);})} /></Field>
+      <Field label="Suffix"><Input value={s.suffix} onChange={e=>patch(d=>{d.stats[i].suffix=e.target.value;})} /></Field>
+      <Field label="Label"><Input value={s.label} onChange={e=>patch(d=>{d.stats[i].label=e.target.value;})} /></Field>
+      <Btn kind="danger" onClick={()=>patch(d=>{d.stats=d.stats.filter((_,idx)=>idx!==i);})}>Remove</Btn>
+    </div>)}</div>
+  </Card>;
+}
+function SkillsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Skill Categories" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.skillCategories.push({title:"New Skill",items:"ITEMS",badge:"PROFICIENT"});})}>Add</Btn>}>
+    <div className="space-y-3">{data.skillCategories.map((s,i)=><div key={i} className="grid md:grid-cols-4 gap-2 items-end border border-white/10 rounded-xl p-3">
+      <Field label="Title"><Input value={s.title} onChange={e=>patch(d=>{d.skillCategories[i].title=e.target.value;})} /></Field>
+      <Field label="Items"><Input value={s.items} onChange={e=>patch(d=>{d.skillCategories[i].items=e.target.value;})} /></Field>
+      <Field label="Badge"><Input value={s.badge} onChange={e=>patch(d=>{d.skillCategories[i].badge=e.target.value;})} /></Field>
+      <Btn kind="danger" onClick={()=>patch(d=>{d.skillCategories=d.skillCategories.filter((_,idx)=>idx!==i);})}>Remove</Btn>
+    </div>)}</div>
+  </Card>;
+}
+function ProjectsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Projects" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.projects.push({id:String(d.projects.length+1).padStart(2,"0"),title:"New Project",type:"Type",tags:[],desc:"",impact:"",image:"",live:"#",github:"#"});})}>Add</Btn>}>
+    <div className="space-y-4">{data.projects.map((p,i)=><div key={i} className="border border-white/10 rounded-xl p-4 space-y-3">
+      <div className="grid md:grid-cols-4 gap-2"><Field label="ID"><Input value={p.id} onChange={e=>patch(d=>{d.projects[i].id=e.target.value;})} /></Field><Field label="Title"><Input value={p.title} onChange={e=>patch(d=>{d.projects[i].title=e.target.value;})} /></Field><Field label="Type"><Input value={p.type} onChange={e=>patch(d=>{d.projects[i].type=e.target.value;})} /></Field><Field label="Status"><Input value={p.status||""} onChange={e=>patch(d=>{d.projects[i].status=e.target.value;})} /></Field></div>
+      <div className="grid md:grid-cols-2 gap-2"><Field label="Image"><Input value={p.image} onChange={e=>patch(d=>{d.projects[i].image=e.target.value;})} /></Field><Field label="Tags (comma/newline)"><Input value={p.tags.join(", ")} onChange={e=>patch(d=>{d.projects[i].tags=textToList(e.target.value);})} /></Field></div>
+      <Field label="Description"><Textarea rows={3} value={p.desc} onChange={e=>patch(d=>{d.projects[i].desc=e.target.value;})} /></Field>
+      <Field label="Impact"><Textarea rows={2} value={p.impact} onChange={e=>patch(d=>{d.projects[i].impact=e.target.value;})} /></Field>
+      <div className="grid md:grid-cols-3 gap-2"><Field label="Live URL"><Input value={p.live} onChange={e=>patch(d=>{d.projects[i].live=e.target.value;})} /></Field><Field label="GitHub URL"><Input value={p.github} onChange={e=>patch(d=>{d.projects[i].github=e.target.value;})} /></Field><div className="flex items-end"><Btn kind="danger" onClick={()=>patch(d=>{d.projects=d.projects.filter((_,idx)=>idx!==i);})}>Remove</Btn></div></div>
+    </div>)}</div>
+  </Card>;
+}
+function EducationEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Education" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.education.push({period:"",title:"New Education",institution:"",desc:"",highlights:[]});})}>Add</Btn>}>
+    <div className="space-y-4">{data.education.map((e,i)=><div key={i} className="border border-white/10 rounded-xl p-4 space-y-3">
+      <div className="grid md:grid-cols-3 gap-2"><Field label="Period"><Input value={e.period} onChange={ev=>patch(d=>{d.education[i].period=ev.target.value;})} /></Field><Field label="Title"><Input value={e.title} onChange={ev=>patch(d=>{d.education[i].title=ev.target.value;})} /></Field><Field label="Institution"><Input value={e.institution} onChange={ev=>patch(d=>{d.education[i].institution=ev.target.value;})} /></Field></div>
+      <Field label="Description"><Textarea rows={3} value={e.desc} onChange={ev=>patch(d=>{d.education[i].desc=ev.target.value;})} /></Field>
+      <Field label="Highlights (comma/newline)"><Input value={e.highlights.join(", ")} onChange={ev=>patch(d=>{d.education[i].highlights=textToList(ev.target.value);})} /></Field>
+      <Btn kind="danger" onClick={()=>patch(d=>{d.education=d.education.filter((_,idx)=>idx!==i);})}>Remove</Btn>
+    </div>)}</div>
+  </Card>;
+}
+function ServicesEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <div className="space-y-4"><Card title="Service Labels"><div className="grid md:grid-cols-3 gap-4"><Field label="Price Label"><Input value={data.ui.servicesPriceLabel} onChange={e=>patch(d=>{d.ui.servicesPriceLabel=e.target.value;})} /></Field><Field label="Specialty Label"><Input value={data.ui.servicesSpecialtyLabel} onChange={e=>patch(d=>{d.ui.servicesSpecialtyLabel=e.target.value;})} /></Field><Field label="Book Button"><Input value={data.ui.servicesBookLabel} onChange={e=>patch(d=>{d.ui.servicesBookLabel=e.target.value;})} /></Field></div></Card><Card title="Services" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.services.push({id:String(d.services.length+1).padStart(2,"0"),title:"New Service",specialty:false,price:"",desc:"",deliverables:[]});})}>Add</Btn>}>
+    <div className="space-y-4">{data.services.map((s,i)=><div key={i} className="border border-white/10 rounded-xl p-4 space-y-3">
+      <div className="grid md:grid-cols-4 gap-2"><Field label="ID"><Input value={s.id} onChange={e=>patch(d=>{d.services[i].id=e.target.value;})} /></Field><Field label="Title"><Input value={s.title} onChange={e=>patch(d=>{d.services[i].title=e.target.value;})} /></Field><Field label="Price"><Input value={s.price} onChange={e=>patch(d=>{d.services[i].price=e.target.value;})} /></Field><label className="flex items-center gap-2 text-sm text-white/70 pt-6"><input type="checkbox" checked={!!s.specialty} onChange={e=>patch(d=>{d.services[i].specialty=e.target.checked;})} /> Specialty</label></div>
+      <Field label="Description"><Textarea rows={2} value={s.desc} onChange={e=>patch(d=>{d.services[i].desc=e.target.value;})} /></Field>
+      <Field label="Deliverables (comma/newline)"><Input value={s.deliverables.join(", ")} onChange={e=>patch(d=>{d.services[i].deliverables=textToList(e.target.value);})} /></Field>
+      <Btn kind="danger" onClick={()=>patch(d=>{d.services=d.services.filter((_,idx)=>idx!==i);})}>Remove</Btn>
+    </div>)}</div>
+  </Card></div>;
+}
+function TechEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Tech Stack" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.techStack.push({name:"New",icon:"react",color:"#ffffff"});})}>Add</Btn>}>
+    <div className="space-y-3">{data.techStack.map((t,i)=><div key={i} className="grid md:grid-cols-4 gap-2 items-end border border-white/10 rounded-xl p-3">
+      <Field label="Name"><Input value={t.name} onChange={e=>patch(d=>{d.techStack[i].name=e.target.value;})} /></Field>
+      <Field label="Icon key"><Input value={t.icon} onChange={e=>patch(d=>{d.techStack[i].icon=e.target.value;})} /></Field>
+      <Field label="Color"><Input value={t.color} onChange={e=>patch(d=>{d.techStack[i].color=e.target.value;})} /></Field>
+      <Btn kind="danger" onClick={()=>patch(d=>{d.techStack=d.techStack.filter((_,idx)=>idx!==i);})}>Remove</Btn>
+    </div>)}</div>
+  </Card>;
+}
+function ContactEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Contact"><div className="grid md:grid-cols-2 gap-4">
+    <Field label="Email"><Input value={data.contact.email} onChange={e=>patch(d=>{d.contact.email=e.target.value;})} /></Field>
+    <Field label="Phone"><Input value={data.contact.phone} onChange={e=>patch(d=>{d.contact.phone=e.target.value;})} /></Field>
+    <Field label="WhatsApp URL"><Input value={data.contact.whatsapp} onChange={e=>patch(d=>{d.contact.whatsapp=e.target.value;})} /></Field>
+    <Field label="Status Badge"><Input value={data.ui.contactStatus} onChange={e=>patch(d=>{d.ui.contactStatus=e.target.value;})} /></Field>
+    <Field label="Name Label"><Input value={data.ui.contactNameLabel} onChange={e=>patch(d=>{d.ui.contactNameLabel=e.target.value;})} /></Field>
+    <Field label="Email Label"><Input value={data.ui.contactEmailLabel} onChange={e=>patch(d=>{d.ui.contactEmailLabel=e.target.value;})} /></Field>
+    <Field label="Message Label"><Input value={data.ui.contactMessageLabel} onChange={e=>patch(d=>{d.ui.contactMessageLabel=e.target.value;})} /></Field>
+    <Field label="Message Placeholder"><Input value={data.ui.contactMessagePlaceholder} onChange={e=>patch(d=>{d.ui.contactMessagePlaceholder=e.target.value;})} /></Field>
+    <Field label="Submit Button"><Input value={data.ui.contactSubmit} onChange={e=>patch(d=>{d.ui.contactSubmit=e.target.value;})} /></Field>
+    <Field label="Success Message"><Input value={data.ui.contactSuccess} onChange={e=>patch(d=>{d.ui.contactSuccess=e.target.value;})} /></Field>
+    <Field label="Error Message"><Input value={data.ui.contactError} onChange={e=>patch(d=>{d.ui.contactError=e.target.value;})} /></Field>
+  </div></Card>;
+}
+function SocialEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Social Links"><div className="grid md:grid-cols-2 gap-4">
+    <Field label="GitHub"><Input value={data.contact.github} onChange={e=>patch(d=>{d.contact.github=e.target.value;})} /></Field>
+    <Field label="LinkedIn"><Input value={data.contact.linkedin} onChange={e=>patch(d=>{d.contact.linkedin=e.target.value;})} /></Field>
+    <Field label="Instagram"><Input value={data.contact.instagram} onChange={e=>patch(d=>{d.contact.instagram=e.target.value;})} /></Field>
+  </div></Card>;
+}
+function ThemeEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Theme"><div className="grid md:grid-cols-4 gap-4">
+    <Field label="Accent"><Input value={data.theme.accent} onChange={e=>patch(d=>{d.theme.accent=e.target.value;})} /></Field>
+    <Field label="Accent Hot"><Input value={data.theme.accentHot} onChange={e=>patch(d=>{d.theme.accentHot=e.target.value;})} /></Field>
+    <Field label="Background"><Input value={data.theme.bg} onChange={e=>patch(d=>{d.theme.bg=e.target.value;})} /></Field>
+    <Field label="Background 2"><Input value={data.theme.bg2} onChange={e=>patch(d=>{d.theme.bg2=e.target.value;})} /></Field>
+  </div></Card>;
+}
+function MessagesEditor({messages,refresh,setMessages}:{messages:MessageItem[];refresh:()=>Promise<void>;setMessages:(m:MessageItem[])=>void}) {
+  const remove = async (id?: string) => { if (!id) return; await apiDeleteMessage(id); await refresh(); };
+  const clear = async () => { await apiClearMessages(); setMessages([]); await refresh(); };
+  return <Card title="Messages" actions={<><Btn onClick={refresh}>Refresh</Btn><Btn kind="danger" onClick={clear}>Clear All</Btn></>}>
+    <div className="space-y-3">{messages.length===0 && <div className="text-white/50 text-sm">No messages.</div>}{messages.map((m,i)=><div key={m.id||i} className="border border-white/10 rounded-xl p-4"><div className="flex justify-between gap-3"><div><div className="font-semibold">{m.name} <span className="text-white/40 text-sm">&lt;{m.email}&gt;</span></div><div className="text-xs text-white/40">{m.subject||"Message"} {m.createdAt?`• ${new Date(m.createdAt).toLocaleString()}`:""}</div></div><Btn kind="danger" onClick={()=>remove(m.id)}>Delete</Btn></div><p className="text-white/75 text-sm mt-2 whitespace-pre-wrap">{m.message}</p></div>)}</div>
+  </Card>;
+}
+function BackupEditor({data,importData,resetData}:{data:PortfolioData;importData:(obj:any)=>void;resetData:()=>void}) {
+  return <Card title="Backup">
+    <div className="flex flex-wrap gap-2 mb-4">
+      <Btn kind="primary" onClick={()=>downloadJson("portfolio-data.json", data)}>Export JSON</Btn>
+      <Btn onClick={()=>downloadJson("portfolio-defaults.json", DEFAULT_DATA)}>Export Defaults</Btn>
+      <Btn kind="danger" onClick={()=>{ if(confirm("Reset to defaults?")) resetData(); }}>Reset to Defaults</Btn>
+    </div>
+    <Field label="Import JSON"><Textarea rows={10} placeholder="Paste JSON here and click Import" id="import-json" /></Field>
+    <div className="mt-3"><Btn onClick={()=>{ const el=document.getElementById("import-json") as HTMLTextAreaElement|null; if(!el?.value) return; try{ importData(JSON.parse(el.value)); alert("Imported"); } catch(e:any){ alert(e.message||"Invalid JSON"); } }}>Import</Btn></div>
+  </Card>;
+}
+function SettingsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  const [cur,setCur]=useState(""); const [next,setNext]=useState(""); const [msg,setMsg]=useState(""); const [err,setErr]=useState("");
+  const change = async () => { setMsg(""); setErr(""); try { const r = await apiChangePassword(cur,next); setMsg(r.message||"Password updated"); setCur(""); setNext(""); } catch(e:any){ setErr(e.message||"Failed"); } };
+  return <div className="space-y-4">
+    <Card title="Settings"><div className="grid md:grid-cols-2 gap-4">
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.settings.showPreloader} onChange={e=>patch(d=>{d.settings.showPreloader=e.target.checked;})} /> Show preloader</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.settings.maintenanceMode} onChange={e=>patch(d=>{d.settings.maintenanceMode=e.target.checked;})} /> Maintenance mode (stored only)</label>
+      <Field label="Preloader Line"><Input value={data.ui.preloaderLine} onChange={e=>patch(d=>{d.ui.preloaderLine=e.target.value;})} /></Field>
+      <Field label="Footer Text"><Input value={data.ui.footerText} onChange={e=>patch(d=>{d.ui.footerText=e.target.value;})} /></Field>
+    </div></Card>
+    <Card title="Change Password"><div className="grid md:grid-cols-2 gap-4">
+      <Field label="Current Password"><Input type="password" value={cur} onChange={e=>setCur(e.target.value)} /></Field>
+      <Field label="New Password"><Input type="password" value={next} onChange={e=>setNext(e.target.value)} /></Field>
+    </div>{err && <div className="text-red-300 text-sm mt-2">{err}</div>}{msg && <div className="text-green-300 text-sm mt-2">{msg}</div>}<div className="mt-3"><Btn kind="primary" onClick={change}>Update Password</Btn></div></Card>
+  </div>;
+}
+

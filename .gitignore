@@ -13,3 +13,7 @@ firebase-service-account*.json
 *credential*.json
 *.pem
 *.p12
+
+dist/
+tsconfig.tsbuildinfo
+*.tsbuildinfo

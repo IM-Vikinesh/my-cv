@@ -1,0 +1,22 @@
+export const site = {
+  name: "S. VIKINESH",
+  shortName: "SV",
+  logoAccent: "VIKINESH",
+  label: "HNDIT STUDENT / INDEPENDENT DEVELOPER",
+  title: "FULL-STACK DEVELOPER / AI ENTHUSIAST",
+  heroDescription: "Building intelligent software that solves real problems.",
+  about: [
+    "I am S. Vikinesh, an HNDIT student at ATI Sri Lanka with a strong passion for software development, artificial intelligence, cloud computing, and quality assurance. I enjoy transforming ideas into practical applications through modern technologies.",
+    "My goal is to become a skilled Software Engineer specializing in AI-powered systems and cloud-based solutions. I continuously improve my skills through academic projects, research activities, and hands-on development.",
+  ],
+  focus: ["Full-Stack Development", "Backend Engineering", "AI-Powered Apps"],
+  aboutBadges: ["React", "Python", "Flask", "MySQL", "Firebase", "Selenium"],
+  email: "vikinesh@example.com",
+  phone: "+94 75 600 9798",
+  whatsapp: "https://wa.me/94756009798",
+  location: "Sri Lanka",
+  github: "https://github.com",
+  linkedin: "https://linkedin.com",
+  portrait: "/images/profile/IMG-20261014-WA0022.jpg",
+  portraitAlt: "Portrait of S. Vikinesh",
+};

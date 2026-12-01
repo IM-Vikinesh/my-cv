@@ -1,0 +1,19 @@
+:root {
+  --bg: #08080b;
+  --bg-secondary: #101014;
+  --card-bg: #17171d;
+  --glass: rgba(35, 30, 40, 0.75);
+  --primary: #ff1744;
+  --secondary-red: #e50932;
+  --red-glow: rgba(255, 20, 60, 0.45);
+  --text: #f8f8fc;
+  --text-secondary: #b8b8c2;
+  --text-muted: #858590;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 23, 68, 0.45);
+  --success: #00c896;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --container: min(1320px, calc(100vw - 48px));
+  --shadow-glow: 0 0 0 1px rgba(255,255,255,0.08), 0 20px 60px rgba(0,0,0,0.45), 0 0 40px rgba(255,23,68,0.08);
+}
