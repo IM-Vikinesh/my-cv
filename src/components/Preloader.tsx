@@ -32,7 +32,7 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
                 {data.ui.preloaderLine}
               </p>
               <div className="mt-5 h-1 w-full bg-white/10 rounded-full overflow-hidden">
-                <div className="h-full bg-[#FF1F3D] transition-[width] duration-150" style={{ width: `${count}%` }} />
+                <div className="h-full bg-red transition-[width] duration-150" style={{ width: `${count}%` }} />
               </div>
             </div>
           </div>

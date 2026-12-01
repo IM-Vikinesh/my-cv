@@ -55,5 +55,5 @@ export interface PortfolioData {
   ui: UIConfig;
 }
 
-export interface AdminSession { token: string; username: string; expiresAt: number; }
+export interface AdminSession { token: string; username: string; issuedAt: number; expiresAt: number; }
 export interface MessageItem { id?: string; name: string; email: string; subject?: string; message: string; createdAt?: string | null; }

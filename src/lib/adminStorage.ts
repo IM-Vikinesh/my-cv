@@ -1,6 +1,8 @@
 ﻿import type { AdminSession, MessageItem, PortfolioData } from "../types/admin";
 import { ADMIN_KEY, DEFAULT_DATA, MESSAGES_KEY, STORAGE_KEY } from "./defaultData";
 
+const ADMIN_SESSION_TTL_MS = 5 * 60 * 1000;
+
 export function deepMerge<T>(base: T, override: any): T {
   if (Array.isArray(base)) return (Array.isArray(override) ? override : base) as T;
   if (base && typeof base === "object") {
@@ -61,7 +63,17 @@ export function loadAdmin(): AdminSession | null {
     const raw = localStorage.getItem(ADMIN_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    if (!s?.token || !s?.expiresAt || Date.now() > s.expiresAt) return null;
+    if (
+      !s?.token ||
+      !Number.isFinite(s.issuedAt) ||
+      !Number.isFinite(s.expiresAt) ||
+      s.expiresAt <= s.issuedAt ||
+      s.expiresAt - s.issuedAt > ADMIN_SESSION_TTL_MS ||
+      Date.now() >= s.expiresAt
+    ) {
+      localStorage.removeItem(ADMIN_KEY);
+      return null;
+    }
     return s;
   } catch { return null; }
 }
@@ -79,6 +91,10 @@ async function api(path: string, init: RequestInit = {}) {
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const res = await fetch(path, { ...init, headers });
   const json = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) {
+    saveAdmin(null);
+    window.dispatchEvent(new Event("admin-session-expired"));
+  }
   if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
   return json;
 }

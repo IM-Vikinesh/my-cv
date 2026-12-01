@@ -8,8 +8,10 @@ const sections = ["Site & SEO","Profile","Hero","Navigation","UI & Layout","Head
 type Section = typeof sections[number];
 
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block"><div className="text-xs font-bold tracking-widest text-white/55 uppercase mb-2">{label}</div>{children}</label>; }
-function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF1F3D]/60 ${props.className||""}`} />; }
+function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-red/60 ${props.className||""}`} />; }
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const [textValue, setTextValue] = useState(value);
+  useEffect(() => setTextValue(value), [value]);
   const shortHex = /^#([0-9a-f]{3})$/i.exec(value);
   const pickerValue = /^#[0-9a-f]{6}$/i.test(value)
     ? value
@@ -26,12 +28,21 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
         onChange={(event) => onChange(event.target.value)}
         className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-1"
       />
-      <Input aria-label={`${label} hex value`} value={value} onChange={(event) => onChange(event.target.value)} />
+      <Input
+        aria-label={`${label} hex value`}
+        value={textValue}
+        onChange={(event) => {
+          const next = event.target.value;
+          setTextValue(next);
+          if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(next)) onChange(next);
+        }}
+        onBlur={() => setTextValue(value)}
+      />
     </div>
   </Field>;
 }
-function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF1F3D]/60 ${props.className||""}`} />; }
-function Btn({ children, onClick, kind="default", type="button", disabled }: any) { const cls = kind==="primary"?"bg-[#FF1F3D] text-white red-glow":kind==="danger"?"bg-red-500/15 text-red-300 border border-red-500/30":"bg-white/5 text-white border border-white/10"; return <button type={type} disabled={disabled} onClick={onClick} className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase hover:brightness-110 disabled:opacity-50 ${cls}`}>{children}</button>; }
+function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-red/60 ${props.className||""}`} />; }
+function Btn({ children, onClick, kind="default", type="button", disabled }: any) { const cls = kind==="primary"?"bg-red text-white red-glow":kind==="danger"?"bg-red-500/15 text-red-300 border border-red-500/30":"bg-white/5 text-white border border-white/10"; return <button type={type} disabled={disabled} onClick={onClick} className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase hover:brightness-110 disabled:opacity-50 ${cls}`}>{children}</button>; }
 function Card({ title, children, actions }: any) { return <div className="glass rounded-2xl p-5 border border-white/10"><div className="flex items-center justify-between gap-3 mb-4"><h3 className="text-sm font-extrabold tracking-wider uppercase text-white">{title}</h3><div className="flex gap-2">{actions}</div></div>{children}</div>; }
 function listToText(arr: string[]) { return arr.join("\n"); }
 function textToList(v: string) { return v.split(/\r?\n|,/).map(s=>s.trim()).filter(Boolean); }
@@ -43,23 +54,47 @@ function Login() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const submit = async (e: FormEvent) => { e.preventDefault(); setLoading(true); setErr(""); try { const s = await apiLogin(username, password); setAdminSession(s); window.location.hash = "#admin"; } catch (e: any) { setErr(e.message || "Login failed"); } finally { setLoading(false); } };
-  return <div className="min-h-screen bg-[#07060A] text-white flex items-center justify-center p-4"><form onSubmit={submit} className="glass rounded-3xl p-8 w-full max-w-md space-y-4 border border-white/10"><div><div className="text-[#FF1F3D] text-xs font-bold tracking-[0.25em] uppercase mb-2">Admin Panel</div><h1 className="font-display text-4xl">Sign In</h1></div><Field label="Username"><Input value={username} onChange={e=>setUsername(e.target.value)} /></Field><Field label="Password"><Input type="password" value={password} onChange={e=>setPassword(e.target.value)} /></Field>{err && <div className="text-red-300 text-sm">{err}</div>}<Btn type="submit" kind="primary" disabled={loading}>{loading?"Signing in...":"Sign In"}</Btn><button type="button" className="text-white/50 text-xs underline" onClick={()=>window.location.hash=""}>Back to site</button></form></div>;
+  return <div className="min-h-screen bg-bg text-white flex items-center justify-center p-4"><form onSubmit={submit} className="glass rounded-3xl p-8 w-full max-w-md space-y-4 border border-white/10"><div><div className="text-red text-xs font-bold tracking-[0.25em] uppercase mb-2">Admin Panel</div><h1 className="font-display text-4xl">Sign In</h1></div><Field label="Username"><Input value={username} onChange={e=>setUsername(e.target.value)} /></Field><Field label="Password"><Input type="password" value={password} onChange={e=>setPassword(e.target.value)} /></Field>{err && <div className="text-red-300 text-sm">{err}</div>}<Btn type="submit" kind="primary" disabled={loading}>{loading?"Signing in...":"Sign In"}</Btn><button type="button" className="text-white/50 text-xs underline" onClick={()=>window.location.hash=""}>Back to site</button></form></div>;
 }
 
 export default function AdminApp() {
   const { data, setData, admin, setAdminSession, saveState, saveError, messages, refreshMessages, setMessages, resetData, importData } = usePortfolio();
   const [section, setSection] = useState<Section>("Site & SEO");
-  const authed = !!admin?.token || !!loadAdmin()?.token;
+  const authed = (!!admin?.token && Date.now() < admin.expiresAt) || !!loadAdmin()?.token;
 
   useEffect(() => { if (authed) refreshMessages(); }, [authed]);
+  useEffect(() => {
+    if (!admin?.token) return;
+
+    const expiresAt = admin.expiresAt;
+    const expireSession = () => {
+      if (Date.now() >= expiresAt) setAdminSession(null);
+    };
+    const onVisibilityChange = () => {
+      if (!document.hidden) expireSession();
+    };
+    const onSessionExpired = () => setAdminSession(null);
+    const timeout = window.setTimeout(expireSession, Math.max(0, expiresAt - Date.now()));
+
+    window.addEventListener("focus", expireSession);
+    window.addEventListener("admin-session-expired", onSessionExpired);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener("focus", expireSession);
+      window.removeEventListener("admin-session-expired", onSessionExpired);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [admin?.token, admin?.expiresAt, setAdminSession]);
+
   if (!authed) return <Login />;
 
   const patch = (fn: (d: PortfolioData) => void) => setData((prev) => { const next = structuredClone(prev); fn(next); return next; });
 
-  return <div className="min-h-screen bg-[#07060A] text-white"><div className="flex min-h-screen">
+  return <div className="min-h-screen bg-bg text-white"><div className="flex min-h-screen">
     <aside className="w-64 shrink-0 border-r border-white/10 p-4 sticky top-0 h-screen overflow-y-auto bg-black/20">
-      <div className="mb-5"><div className="text-[#FF1F3D] text-[10px] font-bold tracking-[0.25em] uppercase">Portfolio Admin</div><div className="font-display text-2xl mt-1">Dashboard</div><div className="text-xs text-white/45 mt-2">{saveState==="saving"?"Saving...":saveState==="saved"?"Saved - live everywhere":saveState==="error"?saveError||"Save failed":"Ready"}</div></div>
-      <nav className="space-y-1">{sections.map(s => <button key={s} onClick={()=>setSection(s)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${section===s?"bg-[#FF1F3D]/15 text-white border border-[#FF1F3D]/25":"text-white/65 hover:bg-white/5"}`}>{s}</button>)}</nav>
+      <div className="mb-5"><div className="text-red text-[10px] font-bold tracking-[0.25em] uppercase">Portfolio Admin</div><div className="font-display text-2xl mt-1">Dashboard</div><div className="text-xs text-white/45 mt-2">{saveState==="saving"?"Saving...":saveState==="saved"?"Saved - live everywhere":saveState==="error"?saveError||"Save failed":"Ready"}</div></div>
+      <nav className="space-y-1">{sections.map(s => <button key={s} onClick={()=>setSection(s)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${section===s?"bg-red/15 text-white border border-red/25":"text-white/65 hover:bg-white/5"}`}>{s}</button>)}</nav>
       <div className="mt-6 space-y-2"><Btn onClick={()=>{window.location.hash="";}}>View Site</Btn><Btn kind="danger" onClick={()=>{setAdminSession(null); window.location.hash="";}}>Logout</Btn></div>
     </aside>
     <main className="flex-1 p-6 md:p-8 space-y-5 overflow-x-hidden">

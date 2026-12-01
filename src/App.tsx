@@ -15,10 +15,21 @@ import AdminApp from "./admin/AdminApp";
 import { usePortfolio } from "./lib/PortfolioContext";
 import { ADMIN_TRIPLE_TAP_MS } from "./lib/defaultData";
 
+function colorToRgb(color: string) {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  if (!match) return null;
+  const hex = match[1].length === 3 ? match[1].split("").map((digit) => digit + digit).join("") : match[1];
+  return `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`;
+}
+
 function applyTheme(theme: { accent: string; accentHot: string; bg: string; bg2: string }) {
   const r = document.documentElement;
   r.style.setProperty("--red", theme.accent);
   r.style.setProperty("--red-hot", theme.accentHot);
+  const accentRgb = colorToRgb(theme.accent);
+  const accentHotRgb = colorToRgb(theme.accentHot);
+  if (accentRgb) r.style.setProperty("--red-rgb", accentRgb);
+  if (accentHotRgb) r.style.setProperty("--red-hot-rgb", accentHotRgb);
   r.style.setProperty("--bg", theme.bg);
   r.style.setProperty("--bg-2", theme.bg2);
 }

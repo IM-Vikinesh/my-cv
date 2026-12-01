@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14;
+export const SESSION_TTL_MS = 1000 * 60 * 5;
 export const MAX_MESSAGES = 200;
 
 export class AppError extends Error {
@@ -51,7 +51,7 @@ export function requireConfigured() {
 }
 
 /* --------------------------- stateless sessions -------------------------- */
-// The session token is a signed "username.expiresAt" pair. It carries no
+// The session token is a signed "username.issuedAt.expiresAt" tuple. It carries no
 // secrets (the HMAC key never leaves the server) and needs no session store,
 // so it survives cold starts and works across every device you sign in on.
 
@@ -68,9 +68,10 @@ function sign(payload) {
 }
 
 export function createSession(username) {
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  const payload = `${username}.${expiresAt}`;
-  return { token: `${b64url(payload)}.${sign(payload)}`, username, expiresAt };
+  const issuedAt = Date.now();
+  const expiresAt = issuedAt + SESSION_TTL_MS;
+  const payload = `${username}.${issuedAt}.${expiresAt}`;
+  return { token: `${b64url(payload)}.${sign(payload)}`, username, issuedAt, expiresAt };
 }
 
 export function readSession(req) {
@@ -98,13 +99,24 @@ export function readSession(req) {
     throw new AppError(401, 'Session expired. Please sign in again.');
   }
 
-  const sep = payload.lastIndexOf('.');
-  const username = payload.slice(0, sep);
-  const expiresAt = Number(payload.slice(sep + 1));
-  if (!username || !Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+  const expiresSeparator = payload.lastIndexOf('.');
+  const issuedSeparator = payload.lastIndexOf('.', expiresSeparator - 1);
+  const username = payload.slice(0, issuedSeparator);
+  const issuedAt = Number(payload.slice(issuedSeparator + 1, expiresSeparator));
+  const expiresAt = Number(payload.slice(expiresSeparator + 1));
+  if (
+    issuedSeparator < 1 ||
+    !username ||
+    !Number.isFinite(issuedAt) ||
+    !Number.isFinite(expiresAt) ||
+    issuedAt > Date.now() ||
+    expiresAt <= Date.now() ||
+    expiresAt <= issuedAt ||
+    expiresAt - issuedAt > SESSION_TTL_MS
+  ) {
     throw new AppError(401, 'Session expired. Please sign in again.');
   }
-  return { username, expiresAt };
+  return { username, issuedAt, expiresAt };
 }
 
 export function verifyPassword(candidate, expected) {
