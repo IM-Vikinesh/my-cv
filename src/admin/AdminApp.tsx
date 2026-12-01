@@ -7,6 +7,14 @@ import type { MessageItem, PortfolioData } from "../types/admin";
 const sections = ["Site & SEO","Profile","Hero","Navigation","UI & Layout","Headings","Stats","About Details","Skills","Projects","Education","Services","Tech Stack","Contact","Social Links","Theme","Messages","Backup","Settings"] as const;
 type Section = typeof sections[number];
 
+const THEME_PRESETS: { name: string; theme: PortfolioData["theme"] }[] = [
+  { name: "Crimson", theme: { accent: "#FF1F3D", accentHot: "#FF4D5E", bg: "#07060A", bg2: "#0E0A12" } },
+  { name: "Ocean", theme: { accent: "#06B6D4", accentHot: "#38BDF8", bg: "#06131A", bg2: "#0A1D27" } },
+  { name: "Emerald", theme: { accent: "#10B981", accentHot: "#34D399", bg: "#07130F", bg2: "#0D2119" } },
+  { name: "Violet", theme: { accent: "#8B5CF6", accentHot: "#C084FC", bg: "#0D0816", bg2: "#171026" } },
+  { name: "Amber", theme: { accent: "#F59E0B", accentHot: "#FBBF24", bg: "#161006", bg2: "#25190A" } },
+];
+
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block"><div className="text-xs font-bold tracking-widest text-white/55 uppercase mb-2">{label}</div>{children}</label>; }
 function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-red/60 ${props.className||""}`} />; }
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
@@ -263,12 +271,37 @@ function SocialEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioDat
   </div></Card>;
 }
 function ThemeEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
-  return <Card title="Theme"><div className="grid md:grid-cols-4 gap-4">
-    <ColorField label="Accent" value={data.theme.accent} onChange={value=>patch(d=>{d.theme.accent=value;})} />
-    <ColorField label="Accent Hot" value={data.theme.accentHot} onChange={value=>patch(d=>{d.theme.accentHot=value;})} />
-    <ColorField label="Background" value={data.theme.bg} onChange={value=>patch(d=>{d.theme.bg=value;})} />
-    <ColorField label="Background 2" value={data.theme.bg2} onChange={value=>patch(d=>{d.theme.bg2=value;})} />
-  </div></Card>;
+  const applyTheme = (theme: PortfolioData["theme"]) => patch(d=>{d.theme={...theme};});
+  return <Card title="Theme" actions={<Btn onClick={()=>applyTheme(DEFAULT_DATA.theme)}>Reset Colors</Btn>}>
+    <div className="space-y-5">
+      <div>
+        <div className="text-xs font-bold tracking-widest text-white/55 uppercase mb-2">Matching Presets</div>
+        <div className="flex flex-wrap gap-2">
+          {THEME_PRESETS.map(({name,theme}) => {
+            const selected = data.theme.accent===theme.accent && data.theme.accentHot===theme.accentHot && data.theme.bg===theme.bg && data.theme.bg2===theme.bg2;
+            return <button
+              key={name}
+              type="button"
+              aria-label={`Apply ${name} theme`}
+              aria-pressed={selected}
+              onClick={()=>applyTheme(theme)}
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${selected?"border-red/50 bg-red/10 text-white":"border-white/10 bg-white/5 text-white/70 hover:bg-white/10"}`}
+            >
+              <span aria-hidden="true" className="h-3 w-6 rounded-full" style={{background:`linear-gradient(90deg, ${theme.accent}, ${theme.accentHot})`}} />
+              {name}
+            </button>;
+          })}
+        </div>
+        <p className="mt-2 text-xs text-white/45">Choose a coordinated palette, then adjust individual colors below.</p>
+      </div>
+      <div className="grid md:grid-cols-4 gap-4">
+        <ColorField label="Accent" value={data.theme.accent} onChange={value=>patch(d=>{d.theme.accent=value;})} />
+        <ColorField label="Accent Hot" value={data.theme.accentHot} onChange={value=>patch(d=>{d.theme.accentHot=value;})} />
+        <ColorField label="Background" value={data.theme.bg} onChange={value=>patch(d=>{d.theme.bg=value;})} />
+        <ColorField label="Background 2" value={data.theme.bg2} onChange={value=>patch(d=>{d.theme.bg2=value;})} />
+      </div>
+    </div>
+  </Card>;
 }
 function MessagesEditor({messages,refresh,setMessages}:{messages:MessageItem[];refresh:()=>Promise<void>;setMessages:(m:MessageItem[])=>void}) {
   const remove = async (id?: string) => { if (!id) return; await apiDeleteMessage(id); await refresh(); };
