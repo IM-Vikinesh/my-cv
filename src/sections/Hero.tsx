@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { usePortfolio } from "../lib/PortfolioContext";
+import { resolveImageUrl } from "../lib/utils";
 
 export default function Hero({ ready }: { ready: boolean }) {
   const { data } = usePortfolio();
@@ -43,7 +44,7 @@ export default function Hero({ ready }: { ready: boolean }) {
               animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }} />
             <motion.div whileHover={{ rotate: -1, scale: 1.01 }} transition={{ type: "spring", stiffness: 180, damping: 18 }}
               className="relative w-[min(400px,78vw)] aspect-[0.82] rounded-[210px_210px_34px_34px] overflow-hidden border border-[#FF1F3D]/25 shadow-[0_20px_70px_rgba(0,0,0,0.45)]">
-              <img src={data.site.portrait} alt={data.site.name} className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+              <img src={resolveImageUrl(data.site.portrait)} alt={data.site.name} className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#07060A]/80 via-transparent to-transparent" />
               <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-[inherit]" />
             </motion.div>

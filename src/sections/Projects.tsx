@@ -4,6 +4,7 @@ import { X, ExternalLink, Github, ArrowUpRight } from "lucide-react";
 import SectionHeading from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 import { usePortfolio } from "../lib/PortfolioContext";
+import { resolveImageUrl } from "../lib/utils";
 import type { ProjectItem } from "../types/admin";
 
 type Project = ProjectItem;
@@ -37,7 +38,7 @@ function ProjectCard({ p, onOpen, index }: { p: Project; onOpen: () => void; ind
       className="group glass rounded-[24px] overflow-hidden cursor-pointer relative border border-white/10 hover:border-[#FF1F3D]/35 hover:shadow-[0_20px_60px_rgba(0,0,0,0.45),0_0_30px_rgba(255,31,61,0.08)] transition-[border-color,box-shadow] duration-300"
     >
       <div className="relative aspect-[16/10] overflow-hidden">
-        <img src={p.image} alt={p.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
+        <img src={resolveImageUrl(p.image)} alt={p.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0E0A12] via-[#0E0A12]/15 to-transparent" />
         <div className="absolute inset-0 bg-[#FF1F3D]/0 group-hover:bg-[#FF1F3D]/5 transition-colors duration-300" />
         <span className="absolute top-4 left-4 font-display text-4xl text-white/15">{p.id}</span>
@@ -79,7 +80,7 @@ export default function Projects() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[150] bg-black/72 backdrop-blur-sm p-4 pt-24 md:pt-28 flex items-start md:items-center justify-center overflow-y-auto" onClick={() => setActive(null)}>
             <motion.div initial={{ y: 30, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.35 }}
               onClick={(e) => e.stopPropagation()} className="glass max-w-4xl w-full rounded-[28px] overflow-hidden max-h-[calc(100vh-7rem)] md:max-h-[calc(100vh-8rem)] overflow-y-auto">
-              <div className="relative aspect-video"><img src={active.image} alt={active.title} className="w-full h-full object-cover" />
+              <div className="relative aspect-video"><img src={resolveImageUrl(active.image)} alt={active.title} className="w-full h-full object-cover" />
                 <button onClick={() => setActive(null)} className="absolute top-4 right-4 w-10 h-10 rounded-full glass flex items-center justify-center text-white hover:bg-[#FF1F3D] transition"><X size={18} /></button>
               </div>
               <div className="p-7 md:p-8">

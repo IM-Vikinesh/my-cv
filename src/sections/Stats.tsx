@@ -21,7 +21,7 @@ function Count({ to, suffix }: { to: number; suffix: string }) {
 export default function Stats() {
   const { data } = usePortfolio();
   return (
-    <section className="px-4 py-8 md:py-12">
+    <section id="stats" className="px-4 py-8 md:py-12">
       <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
         className="section-shell glass rounded-[28px] p-6 md:p-10 grid md:grid-cols-3 gap-6 md:gap-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(255,31,61,0.08),transparent_35%),radial-gradient(circle_at_80%_100%,rgba(255,31,61,0.06),transparent_35%)] pointer-events-none" />

@@ -9,6 +9,27 @@ type Section = typeof sections[number];
 
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block"><div className="text-xs font-bold tracking-widest text-white/55 uppercase mb-2">{label}</div>{children}</label>; }
 function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF1F3D]/60 ${props.className||""}`} />; }
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const shortHex = /^#([0-9a-f]{3})$/i.exec(value);
+  const pickerValue = /^#[0-9a-f]{6}$/i.test(value)
+    ? value
+    : shortHex
+      ? `#${shortHex[1].split("").map((digit) => digit + digit).join("")}`
+      : "#000000";
+
+  return <Field label={label}>
+    <div className="flex items-center gap-2">
+      <input
+        type="color"
+        aria-label={`${label} color picker`}
+        value={pickerValue}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-1"
+      />
+      <Input aria-label={`${label} hex value`} value={value} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  </Field>;
+}
 function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea {...props} className={`w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF1F3D]/60 ${props.className||""}`} />; }
 function Btn({ children, onClick, kind="default", type="button", disabled }: any) { const cls = kind==="primary"?"bg-[#FF1F3D] text-white red-glow":kind==="danger"?"bg-red-500/15 text-red-300 border border-red-500/30":"bg-white/5 text-white border border-white/10"; return <button type={type} disabled={disabled} onClick={onClick} className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase hover:brightness-110 disabled:opacity-50 ${cls}`}>{children}</button>; }
 function Card({ title, children, actions }: any) { return <div className="glass rounded-2xl p-5 border border-white/10"><div className="flex items-center justify-between gap-3 mb-4"><h3 className="text-sm font-extrabold tracking-wider uppercase text-white">{title}</h3><div className="flex gap-2">{actions}</div></div>{children}</div>; }
@@ -208,10 +229,10 @@ function SocialEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioDat
 }
 function ThemeEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   return <Card title="Theme"><div className="grid md:grid-cols-4 gap-4">
-    <Field label="Accent"><Input value={data.theme.accent} onChange={e=>patch(d=>{d.theme.accent=e.target.value;})} /></Field>
-    <Field label="Accent Hot"><Input value={data.theme.accentHot} onChange={e=>patch(d=>{d.theme.accentHot=e.target.value;})} /></Field>
-    <Field label="Background"><Input value={data.theme.bg} onChange={e=>patch(d=>{d.theme.bg=e.target.value;})} /></Field>
-    <Field label="Background 2"><Input value={data.theme.bg2} onChange={e=>patch(d=>{d.theme.bg2=e.target.value;})} /></Field>
+    <ColorField label="Accent" value={data.theme.accent} onChange={value=>patch(d=>{d.theme.accent=value;})} />
+    <ColorField label="Accent Hot" value={data.theme.accentHot} onChange={value=>patch(d=>{d.theme.accentHot=value;})} />
+    <ColorField label="Background" value={data.theme.bg} onChange={value=>patch(d=>{d.theme.bg=value;})} />
+    <ColorField label="Background 2" value={data.theme.bg2} onChange={value=>patch(d=>{d.theme.bg2=value;})} />
   </div></Card>;
 }
 function MessagesEditor({messages,refresh,setMessages}:{messages:MessageItem[];refresh:()=>Promise<void>;setMessages:(m:MessageItem[])=>void}) {
