@@ -19,23 +19,69 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
     <script>
-      VANTA.NET({
-        el: "#vanta-bg",
-        mouseControls: true,
-        touchControls: true,
-        gyroControls: false,
-        minHeight: 200.0,
-        minWidth: 200.0,
-        scale: 1.0,
-        scaleMobile: 1.0,
-        color: 0xf20b5a,
-        backgroundColor: 0x0e0000,
-        backgroundAlpha: 1,
-        points: 13.0,
-        maxDistance: 29.0,
-        spacing: 16.0,
-        showDots: true
-      });
+      (() => {
+        const parseHexColor = (color) => {
+          const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || "").trim());
+          if (!match) return null;
+          const hex = match[1].length === 3
+            ? match[1].split("").map((digit) => digit + digit).join("")
+            : match[1];
+          const red = parseInt(hex.slice(0, 2), 16);
+          const green = parseInt(hex.slice(2, 4), 16);
+          const blue = parseInt(hex.slice(4, 6), 16);
+          return { rgb: `${red}, ${green}, ${blue}`, number: (red << 16) | (green << 8) | blue };
+        };
+        let accentColor = 0xf20b5a;
+        let backgroundColor = 0x0e0000;
+        try {
+          const stored = JSON.parse(localStorage.getItem("portfolio-data") || "null");
+          const theme = stored && stored.theme;
+          if (theme) {
+            const accent = parseHexColor(theme.accent);
+            const accentHot = parseHexColor(theme.accentHot);
+            const background = parseHexColor(theme.bg);
+            const background2 = parseHexColor(theme.bg2);
+            if (accent) {
+              document.documentElement.style.setProperty("--red", theme.accent);
+              document.documentElement.style.setProperty("--red-rgb", accent.rgb);
+              accentColor = accent.number;
+            }
+            if (accentHot) {
+              document.documentElement.style.setProperty("--red-hot", theme.accentHot);
+              document.documentElement.style.setProperty("--red-hot-rgb", accentHot.rgb);
+            }
+            if (background) {
+              document.documentElement.style.setProperty("--bg", theme.bg);
+              backgroundColor = background.number;
+            }
+            if (background2) document.documentElement.style.setProperty("--bg-2", theme.bg2);
+          }
+        } catch (error) {
+          console.error("Could not apply the cached theme before page render.", error);
+        }
+
+        const vantaEffect = VANTA.NET({
+          el: "#vanta-bg",
+          mouseControls: true,
+          touchControls: true,
+          gyroControls: false,
+          minHeight: 200.0,
+          minWidth: 200.0,
+          scale: 1.0,
+          scaleMobile: 1.0,
+          color: accentColor,
+          backgroundColor,
+          backgroundAlpha: 1,
+          points: 13.0,
+          maxDistance: 29.0,
+          spacing: 16.0,
+          showDots: true
+        });
+        window.addEventListener("portfolio-theme-change", (event) => {
+          const { accentColor, backgroundColor } = event.detail;
+          vantaEffect.setOptions({ color: accentColor, backgroundColor });
+        });
+      })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

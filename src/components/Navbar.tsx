@@ -35,7 +35,8 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-7">
             {links.map((l) => (
               <a key={l.href + l.label} href={l.href} onClick={(e) => { if (l.href.startsWith("#")) { e.preventDefault(); go(l.href); } }}
-                className={`relative text-[11px] font-bold tracking-[0.18em] uppercase transition-colors duration-300 py-1 ${active === l.href.replace("#", "") ? "text-white" : "text-white/55 hover:text-red-hot"} after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:bg-red after:shadow-[0_0_10px_rgba(var(--red-rgb),0.8)] after:transition-all after:duration-300 ${active === l.href.replace("#","") ? "after:w-full" : "after:w-0 hover:after:w-full"}`}>
+                aria-current={active === l.href.replace("#", "") ? "location" : undefined}
+                className={`relative text-[11px] font-bold tracking-[0.18em] uppercase transition-colors duration-300 py-1 ${active === l.href.replace("#", "") ? "text-white" : "text-white/55 hover:text-red-hot"} after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:bg-red after:shadow-[0_0_10px_rgba(var(--red-rgb),0.8)] after:transition-all after:duration-300 after:w-0 hover:after:w-full`}>
                 {l.label}
               </a>
             ))}

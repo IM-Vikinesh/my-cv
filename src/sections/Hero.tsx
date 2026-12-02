@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, Download, Github, Instagram, Linkedin, Link2 } from "lucide-react";
 import { usePortfolio } from "../lib/PortfolioContext";
 import { resolveImageUrl } from "../lib/utils";
 import { useState } from "react";
@@ -68,6 +68,16 @@ export default function Hero({ ready }: { ready: boolean }) {
             </motion.div>
             {resumeNotice && <p role="status" className="mt-3 text-sm font-semibold text-red-hot">Resume will update Soon</p>}
             {resumeDownloadError && <p role="alert" className="mt-3 text-sm font-semibold text-red-hot">Could not download the resume. {resumeDownloadError}</p>}
+            <motion.div {...show(0.4)} className="mt-5 flex flex-wrap gap-3" aria-label="Social profiles">
+              {data.socialLinks.filter(link => link.label && link.url).map(({ label, url, iconSvg }) => {
+                const name = label.toLowerCase();
+                const Icon = name.includes("github") ? Github : name.includes("linkedin") ? Linkedin : name.includes("instagram") ? Instagram : Link2;
+                return <a key={`${label}-${url}`} href={url} target="_blank" rel="noreferrer" aria-label={`Visit ${label}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white/75 transition hover:-translate-y-0.5 hover:border-red/40 hover:bg-red/10 hover:text-white">
+                  {iconSvg ? <img src={iconSvg} alt="" className="h-4 w-4 object-contain" /> : <Icon size={16} />}
+                  <span>{label}</span>
+                </a>;
+              })}
+            </motion.div>
           </div>
 
           <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={ready ? { opacity: 1, scale: 1, y: 0 } : {}} transition={{ duration: 1, delay: 0.18, ease: [0.22, 1, 0.36, 1] as any }}

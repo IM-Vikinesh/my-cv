@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Preloader from "./components/Preloader";
 import Navbar from "./components/Navbar";
 import Hero from "./sections/Hero";
@@ -22,6 +22,13 @@ function colorToRgb(color: string) {
   return `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`;
 }
 
+function colorToHexNumber(color: string) {
+  const rgb = colorToRgb(color);
+  if (!rgb) return null;
+  const [red, green, blue] = rgb.split(",").map(Number);
+  return (red << 16) | (green << 8) | blue;
+}
+
 function applyTheme(theme: { accent: string; accentHot: string; bg: string; bg2: string }) {
   const r = document.documentElement;
   r.style.setProperty("--red", theme.accent);
@@ -32,6 +39,11 @@ function applyTheme(theme: { accent: string; accentHot: string; bg: string; bg2:
   if (accentHotRgb) r.style.setProperty("--red-hot-rgb", accentHotRgb);
   r.style.setProperty("--bg", theme.bg);
   r.style.setProperty("--bg-2", theme.bg2);
+  const accentColor = colorToHexNumber(theme.accent);
+  const backgroundColor = colorToHexNumber(theme.bg);
+  if (accentColor !== null && backgroundColor !== null) {
+    window.dispatchEvent(new CustomEvent("portfolio-theme-change", { detail: { accentColor, backgroundColor } }));
+  }
 }
 
 export default function App() {
@@ -40,7 +52,7 @@ export default function App() {
   const [route, setRoute] = useState(window.location.hash === "#admin" ? "admin" : "public");
 
   useEffect(() => { const onHash = () => setRoute(window.location.hash === "#admin" ? "admin" : "public"); window.addEventListener("hashchange", onHash); return () => window.removeEventListener("hashchange", onHash); }, []);
-  useEffect(() => { applyTheme(data.theme); }, [data.theme]);
+  useLayoutEffect(() => { applyTheme(data.theme); }, [data.theme]);
   useEffect(() => { document.title = data.seo.title; const desc = document.querySelector('meta[name="description"]'); if (desc) desc.setAttribute("content", data.seo.description); const ogt = document.querySelector('meta[property="og:title"]'); if (ogt) ogt.setAttribute("content", data.seo.ogTitle); const ogd = document.querySelector('meta[property="og:description"]'); if (ogd) ogd.setAttribute("content", data.seo.ogDescription); }, [data.seo]);
 
   useEffect(() => {

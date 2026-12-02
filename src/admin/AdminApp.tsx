@@ -179,6 +179,12 @@ function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>v
   const [uploadError,setUploadError] = useState("");
   const [resumeUrl,setResumeUrl] = useState(data.resume?.data.startsWith("https:") ? data.resume.data : "");
   const resumeInput = useRef<HTMLInputElement>(null);
+  const socialProfileLabels = ["GitHub", "LinkedIn", "Instagram"];
+  const updateSocialProfile = (label: string, url: string) => patch(d => {
+    const social = d.socialLinks.find(link => link.label.toLowerCase() === label.toLowerCase());
+    if (social) social.url = url;
+    else if (url.trim()) d.socialLinks.push({ label, url });
+  });
   const uploadResume = (file: File | undefined) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
@@ -224,6 +230,21 @@ function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>v
       <Field label="Portrait Alt"><Input value={data.site.portraitAlt||""} onChange={e=>patch(d=>{d.site.portraitAlt=e.target.value;})} /></Field>
       <Field label="Location"><Input value={data.site.location||""} onChange={e=>patch(d=>{d.site.location=e.target.value;})} /></Field>
     </div></Card>
+    <Card title="Social Profiles">
+      <div className="grid md:grid-cols-3 gap-3">
+        {socialProfileLabels.map(label => {
+          const social = data.socialLinks.find(link => link.label.toLowerCase() === label.toLowerCase());
+          return <div key={label} className="space-y-3 rounded-xl border border-white/10 p-3">
+            <Field label={label}>
+              <Input value={social?.url || ""} placeholder={`https://${label.toLowerCase()}.com/...`} onChange={e=>updateSocialProfile(label,e.target.value)} />
+            </Field>
+            {social?.url
+              ? <a href={social.url} target="_blank" rel="noreferrer" className="inline-flex px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase bg-white/5 text-white border border-white/10 hover:brightness-110">Open {label}</a>
+              : <Btn disabled>Open {label}</Btn>}
+          </div>;
+        })}
+      </div>
+    </Card>
     <Card title="Resume PDF">
       <div className="space-y-3">
         <input ref={resumeInput} type="file" accept=".pdf,application/pdf" aria-label="Upload resume PDF" className="hidden" onChange={e=>{uploadResume(e.target.files?.[0]);e.target.value="";}} />

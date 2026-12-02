@@ -1,7 +1,7 @@
 ﻿import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AdminSession, MessageItem, PortfolioData } from "../types/admin";
 import { apiGetData, apiGetMessages, apiPutData, loadAdmin, loadData, loadMessages, normalizePortfolioData, saveAdmin, saveData, saveMessages } from "./adminStorage";
-import { DEFAULT_DATA } from "./defaultData";
+import { DEFAULT_DATA, STORAGE_KEY } from "./defaultData";
 function ensureUiLinks(d: PortfolioData){const tech={label:"My Tech Stack",href:"#tech"}; if(!d.ui?.navLinks?.some((l:any)=>l.href==="#tech")){const i=d.ui.navLinks.findIndex((l:any)=>l.href==="#contact"); d.ui.navLinks.splice(i>=0?i:d.ui.navLinks.length,0,tech);} if(!d.ui?.footerLinks?.some((l:any)=>l.href==="#tech")){const i=d.ui.footerLinks.findIndex((l:any)=>l.href==="#contact"); d.ui.footerLinks.splice(i>=0?i:d.ui.footerLinks.length,0,{...tech});} if(!d.ui.sectionOrder.includes("tech")){const i=d.ui.sectionOrder.indexOf("contact"); d.ui.sectionOrder.splice(i>=0?i:d.ui.sectionOrder.length,0,"tech");} if(d.ui.sectionVisibility.tech===undefined) d.ui.sectionVisibility.tech=true; return d;}
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -74,6 +74,18 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => { refreshFromServer(); const t = window.setInterval(refreshFromServer, 20000); const onFocus = () => refreshFromServer(); window.addEventListener("focus", onFocus); return () => { window.clearInterval(t); window.removeEventListener("focus", onFocus); }; }, []);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      try {
+        setDataState(normalizePortfolioData(JSON.parse(event.newValue)));
+      } catch (error) {
+        console.error("Could not sync portfolio changes from another tab.", error);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   useEffect(() => { if (admin) refreshMessages(); }, [admin?.token]);
 
   const setAdminSession = (s: AdminSession | null) => { setAdmin(s); saveAdmin(s); if (!s) { setSaveState("idle"); setSaveError(""); } };
