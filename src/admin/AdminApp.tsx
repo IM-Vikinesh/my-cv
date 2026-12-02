@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePortfolio } from "../lib/PortfolioContext";
 import { apiChangePassword, apiClearMessages, apiDeleteMessage, apiLogin, downloadJson, loadAdmin } from "../lib/adminStorage";
 import { DEFAULT_DATA } from "../lib/defaultData";
@@ -7,6 +7,40 @@ import type { MessageItem, PortfolioData } from "../types/admin";
 const sections = ["Site & SEO","Profile","Hero","Navigation","UI & Layout","Headings","Stats","About Details","Skills","Projects","Education","Services","Tech Stack","Contact","Social Links","Theme","Messages","Backup","Settings"] as const;
 type Section = typeof sections[number];
 const MAX_RESUME_SIZE = 300 * 1024;
+const MAX_SOCIAL_ICON_SIZE = 10 * 1024;
+
+const SAFE_SVG_ELEMENTS = new Set(["svg","g","path","circle","rect","line","polyline","polygon","ellipse"]);
+const SAFE_SVG_ATTRIBUTES = new Set([
+  "viewBox","width","height","d","fill","fill-opacity","fill-rule","stroke","stroke-width","stroke-linecap",
+  "stroke-linejoin","stroke-miterlimit","stroke-dasharray","stroke-dashoffset","opacity","clip-rule","cx","cy",
+  "r","rx","ry","x","y","x1","y1","x2","y2","points","transform","preserveAspectRatio",
+]);
+
+function sanitizeSocialIconSvg(source: string): string | null {
+  const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
+  const root = parsed.documentElement;
+  if (root.localName !== "svg" || parsed.querySelector("parsererror")) return null;
+
+  const sanitizeElement = (element: Element): Element | null => {
+    if (!SAFE_SVG_ELEMENTS.has(element.localName)) return null;
+    const safeElement = parsed.createElementNS("http://www.w3.org/2000/svg", element.localName);
+    for (const attribute of Array.from(element.attributes)) {
+      if (SAFE_SVG_ATTRIBUTES.has(attribute.name) && !/url\s*\(|javascript:/i.test(attribute.value)) {
+        safeElement.setAttribute(attribute.name, attribute.value);
+      }
+    }
+    for (const child of Array.from(element.children)) {
+      const safeChild = sanitizeElement(child);
+      if (safeChild) safeElement.append(safeChild);
+    }
+    return safeElement;
+  };
+
+  const safeRoot = sanitizeElement(root);
+  if (!safeRoot) return null;
+  safeRoot.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  return new XMLSerializer().serializeToString(safeRoot);
+}
 
 const THEME_PRESETS: { name: string; theme: PortfolioData["theme"] }[] = [
   { name: "Crimson", theme: { accent: "#FF1F3D", accentHot: "#FF4D5E", bg: "#07060A", bg2: "#0E0A12" } },
@@ -141,24 +175,8 @@ function SiteSEO({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>v
   </div></Card>;
 }
 function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
-  return <Card title="Profile"><div className="grid md:grid-cols-2 gap-4">
-    <Field label="First Letter"><Input value={data.site.firstLetter} onChange={e=>patch(d=>{d.site.firstLetter=e.target.value;})} /></Field>
-    <Field label="Rest Name"><Input value={data.site.restName} onChange={e=>patch(d=>{d.site.restName=e.target.value;})} /></Field>
-    <Field label="Portrait URL"><Input value={data.site.portrait} onChange={e=>patch(d=>{d.site.portrait=e.target.value;})} /></Field>
-    <Field label="Portrait Alt"><Input value={data.site.portraitAlt||""} onChange={e=>patch(d=>{d.site.portraitAlt=e.target.value;})} /></Field>
-    <Field label="Location"><Input value={data.site.location||""} onChange={e=>patch(d=>{d.site.location=e.target.value;})} /></Field>
-  </div></Card>;
-}
-function AboutDetailsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
-  return <div className="space-y-4">
-    <Card title="Labels"><div className="grid md:grid-cols-2 gap-4"><Field label="Tech Label"><Input value={data.ui.aboutTechLabel} onChange={e=>patch(d=>{d.ui.aboutTechLabel=e.target.value;})} /></Field><Field label="Focus Label"><Input value={data.ui.aboutFocusLabel} onChange={e=>patch(d=>{d.ui.aboutFocusLabel=e.target.value;})} /></Field></div></Card>
-    <Card title="About Paragraphs"><Textarea rows={8} value={data.about.join("\n\n")} onChange={e=>patch(d=>{d.about=e.target.value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);})} /></Card>
-    <Card title="About Tech"><Textarea rows={4} value={listToText(data.aboutTech)} onChange={e=>patch(d=>{d.aboutTech=textToList(e.target.value);})} /></Card>
-    <Card title="About Focus"><Textarea rows={4} value={listToText(data.aboutFocus)} onChange={e=>patch(d=>{d.aboutFocus=textToList(e.target.value);})} /></Card>
-  </div>;
-}
-function HeroEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   const [uploadError,setUploadError] = useState("");
+  const resumeInput = useRef<HTMLInputElement>(null);
   const uploadResume = (file: File | undefined) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
@@ -183,28 +201,47 @@ function HeroEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)
     reader.readAsDataURL(file);
   };
   return <div className="space-y-4">
-    <Card title="Hero"><div className="grid md:grid-cols-2 gap-4">
+    <Card title="Profile"><div className="grid md:grid-cols-2 gap-4">
+      <Field label="First Letter"><Input value={data.site.firstLetter} onChange={e=>patch(d=>{d.site.firstLetter=e.target.value;})} /></Field>
+      <Field label="Rest Name"><Input value={data.site.restName} onChange={e=>patch(d=>{d.site.restName=e.target.value;})} /></Field>
+      <Field label="Portrait URL"><Input value={data.site.portrait} onChange={e=>patch(d=>{d.site.portrait=e.target.value;})} /></Field>
+      <Field label="Portrait Alt"><Input value={data.site.portraitAlt||""} onChange={e=>patch(d=>{d.site.portraitAlt=e.target.value;})} /></Field>
+      <Field label="Location"><Input value={data.site.location||""} onChange={e=>patch(d=>{d.site.location=e.target.value;})} /></Field>
+    </div></Card>
+    <Card title="Resume PDF">
+      <div className="space-y-3">
+        <input ref={resumeInput} type="file" accept=".pdf,application/pdf" aria-label="Upload resume PDF" className="hidden" onChange={e=>{uploadResume(e.target.files?.[0]);e.target.value="";}} />
+        <p className="text-xs text-white/45">Add, replace, or delete the PDF downloaded from the Resume button in the hero section. Maximum file size: 300 KB.</p>
+        {data.resume && <div className="flex items-center justify-between gap-3 text-sm text-white/70">
+          <span className="truncate">Current file: {data.resume.fileName}</span>
+        </div>}
+        <div className="flex flex-wrap gap-2">
+          {!data.resume && <Btn kind="primary" onClick={()=>resumeInput.current?.click()}>Add Resume</Btn>}
+          {data.resume && <Btn onClick={()=>resumeInput.current?.click()}>Edit / Replace Resume</Btn>}
+          {data.resume && <Btn kind="danger" onClick={()=>patch(d=>{d.resume=null;})}>Delete Resume</Btn>}
+        </div>
+        {uploadError && <p role="alert" className="text-sm text-red-300">{uploadError}</p>}
+      </div>
+    </Card>
+  </div>;
+}
+function AboutDetailsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <div className="space-y-4">
+    <Card title="Labels"><div className="grid md:grid-cols-2 gap-4"><Field label="Tech Label"><Input value={data.ui.aboutTechLabel} onChange={e=>patch(d=>{d.ui.aboutTechLabel=e.target.value;})} /></Field><Field label="Focus Label"><Input value={data.ui.aboutFocusLabel} onChange={e=>patch(d=>{d.ui.aboutFocusLabel=e.target.value;})} /></Field></div></Card>
+    <Card title="About Paragraphs"><Textarea rows={8} value={data.about.join("\n\n")} onChange={e=>patch(d=>{d.about=e.target.value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);})} /></Card>
+    <Card title="About Tech"><Textarea rows={4} value={listToText(data.aboutTech)} onChange={e=>patch(d=>{d.aboutTech=textToList(e.target.value);})} /></Card>
+    <Card title="About Focus"><Textarea rows={4} value={listToText(data.aboutFocus)} onChange={e=>patch(d=>{d.aboutFocus=textToList(e.target.value);})} /></Card>
+  </div>;
+}
+function HeroEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
+  return <Card title="Hero"><div className="grid md:grid-cols-2 gap-4">
       <Field label="Roles (one per line)"><Textarea rows={4} value={listToText(data.site.roles)} onChange={e=>patch(d=>{d.site.roles=textToList(e.target.value);})} /></Field>
       <Field label="Hero Subtitle"><Input value={data.site.heroSubtitle} onChange={e=>patch(d=>{d.site.heroSubtitle=e.target.value;})} /></Field>
       <Field label="Tagline"><Textarea rows={3} value={data.site.tagline} onChange={e=>patch(d=>{d.site.tagline=e.target.value;})} /></Field>
       <Field label="Primary CTA"><Input value={data.ui.heroPrimaryCta} onChange={e=>patch(d=>{d.ui.heroPrimaryCta=e.target.value;})} /></Field>
       <Field label="Resume Button"><Input value={data.ui.heroResumeCta} onChange={e=>patch(d=>{d.ui.heroResumeCta=e.target.value;})} /></Field>
       <Field label="Secondary CTA"><Input value={data.ui.heroSecondaryCta} onChange={e=>patch(d=>{d.ui.heroSecondaryCta=e.target.value;})} /></Field>
-    </div></Card>
-    <Card title="Resume PDF">
-      <div className="space-y-3">
-        <Field label="Upload PDF (max 300 KB)">
-          <Input type="file" accept=".pdf,application/pdf" onChange={e=>{uploadResume(e.target.files?.[0]);e.target.value="";}} />
-        </Field>
-        <p className="text-xs text-white/45">The resume button downloads this PDF. When no PDF is uploaded, it displays “Resume will update Soon”.</p>
-        {data.resume && <div className="flex items-center justify-between gap-3 text-sm text-white/70">
-          <span className="truncate">Current file: {data.resume.fileName}</span>
-          <Btn kind="danger" onClick={()=>patch(d=>{d.resume=null;})}>Remove PDF</Btn>
-        </div>}
-        {uploadError && <p role="alert" className="text-sm text-red-300">{uploadError}</p>}
-      </div>
-    </Card>
-  </div>;
+  </div></Card>;
 }
 function NavigationEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   return <Card title="Navigation" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.ui.navLinks.push({label:"New",href:"#"});})}>Add Link</Btn>}>
@@ -306,20 +343,60 @@ function ContactEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioDa
 }
 function SocialEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   const [editingIndex,setEditingIndex] = useState<number|null>(null);
-  return <Card title="Social Links" actions={<Btn kind="primary" onClick={()=>{const index=data.socialLinks.length;patch(d=>{d.socialLinks.push({label:"",url:""});});setEditingIndex(index);}}>Add Link</Btn>}>
+  const [iconError,setIconError] = useState("");
+  const uploadIcon = (index:number,file:File|undefined) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".svg") && file.type !== "image/svg+xml") {
+      setIconError("Please choose an SVG file.");
+      return;
+    }
+    if (file.size > MAX_SOCIAL_ICON_SIZE) {
+      setIconError("The SVG icon must be 10 KB or smaller.");
+      return;
+    }
+    setIconError("");
+    const reader = new FileReader();
+    reader.onerror = () => setIconError("Could not read the SVG icon.");
+    reader.onload = () => {
+      const source = reader.result;
+      if (typeof source !== "string") {
+        setIconError("Could not read the SVG icon.");
+        return;
+      }
+      const safeSvg = sanitizeSocialIconSvg(source);
+      if (!safeSvg) {
+        setIconError("The SVG is invalid or does not contain a supported icon.");
+        return;
+      }
+      patch(d=>{d.socialLinks[index].iconSvg=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(safeSvg)}`;});
+    };
+    reader.readAsText(file);
+  };
+  return <Card title="Social Links" actions={<Btn kind="primary" onClick={()=>{const index=data.socialLinks.length;patch(d=>{d.socialLinks.push({label:"",url:""});});setEditingIndex(index);}}>Add Another Social Link</Btn>}>
     <div className="space-y-3">
       {data.socialLinks.map((link,i)=><div key={i} className="flex flex-col md:flex-row md:items-center gap-2 border border-white/10 rounded-xl p-3">
         {editingIndex===i ? <>
           <Input aria-label="Social link name" placeholder="Name (e.g. GitHub)" value={link.label} onChange={e=>patch(d=>{d.socialLinks[i].label=e.target.value;})} />
           <Input aria-label="Social link URL" placeholder="https://..." value={link.url} onChange={e=>patch(d=>{d.socialLinks[i].url=e.target.value;})} />
+          <Field label="Upload or replace SVG icon (max 10 KB)">
+            <Input type="file" accept=".svg,image/svg+xml" onChange={e=>{uploadIcon(i,e.target.files?.[0]);e.target.value="";}} />
+          </Field>
+          {link.iconSvg && <div className="flex items-center gap-2">
+            <img src={link.iconSvg} alt="" className="h-6 w-6 object-contain" />
+            <Btn onClick={()=>patch(d=>{delete d.socialLinks[i].iconSvg;})}>Remove Icon</Btn>
+          </div>}
           <Btn onClick={()=>setEditingIndex(null)}>Done</Btn>
         </> : <>
-          <div className="flex-1 min-w-0"><div className="text-sm font-bold text-white">{link.label || "Unnamed link"}</div><div className="text-xs text-white/45 truncate">{link.url}</div></div>
+          <div className="flex-1 min-w-0 flex items-center gap-3">
+            {link.iconSvg && <img src={link.iconSvg} alt="" className="h-6 w-6 shrink-0 object-contain" />}
+            <div className="min-w-0"><div className="text-sm font-bold text-white">{link.label || "Unnamed link"}</div><div className="text-xs text-white/45 truncate">{link.url}</div></div>
+          </div>
           <Btn onClick={()=>setEditingIndex(i)}>Edit</Btn>
         </>}
         <Btn kind="danger" onClick={()=>{patch(d=>{d.socialLinks=d.socialLinks.filter((_,index)=>index!==i);});setEditingIndex(current=>current===i?null:current!==null&&current>i?current-1:current);}}>Remove</Btn>
       </div>)}
       {!data.socialLinks.length && <p className="text-sm text-white/45">No social links added.</p>}
+      {iconError && <p role="alert" className="text-sm text-red-300">{iconError}</p>}
     </div>
   </Card>;
 }
