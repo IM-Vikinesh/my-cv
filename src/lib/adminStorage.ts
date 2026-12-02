@@ -17,6 +17,18 @@ export function deepMerge<T>(base: T, override: any): T {
   return (override === undefined ? base : override) as T;
 }
 
+export function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
+  const data = deepMerge(structuredClone(DEFAULT_DATA), input);
+  if (!Array.isArray(input?.socialLinks)) {
+    data.socialLinks = [
+      { label: "GitHub", url: data.contact.github },
+      { label: "LinkedIn", url: data.contact.linkedin },
+      { label: "Instagram", url: data.contact.instagram },
+    ];
+  }
+  return data;
+}
+
 function ensureUiLinks(d: PortfolioData): PortfolioData {
   const tech = { label: "My Tech Stack", href: "#tech" };
   const hasNav = d.ui.navLinks.some(l => l.href === "#tech");
@@ -41,7 +53,7 @@ export function loadData(): PortfolioData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return ensureUiLinks(structuredClone(DEFAULT_DATA));
-    return ensureUiLinks(deepMerge(structuredClone(DEFAULT_DATA), JSON.parse(raw)));
+    return ensureUiLinks(normalizePortfolioData(JSON.parse(raw)));
   } catch {
     return ensureUiLinks(structuredClone(DEFAULT_DATA));
   }

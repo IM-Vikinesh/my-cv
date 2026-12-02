@@ -6,6 +6,7 @@ import type { MessageItem, PortfolioData } from "../types/admin";
 
 const sections = ["Site & SEO","Profile","Hero","Navigation","UI & Layout","Headings","Stats","About Details","Skills","Projects","Education","Services","Tech Stack","Contact","Social Links","Theme","Messages","Backup","Settings"] as const;
 type Section = typeof sections[number];
+const MAX_RESUME_SIZE = 300 * 1024;
 
 const THEME_PRESETS: { name: string; theme: PortfolioData["theme"] }[] = [
   { name: "Crimson", theme: { accent: "#FF1F3D", accentHot: "#FF4D5E", bg: "#07060A", bg2: "#0E0A12" } },
@@ -157,13 +158,53 @@ function AboutDetailsEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:Portfo
   </div>;
 }
 function HeroEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
-  return <Card title="Hero"><div className="grid md:grid-cols-2 gap-4">
-    <Field label="Roles (one per line)"><Textarea rows={4} value={listToText(data.site.roles)} onChange={e=>patch(d=>{d.site.roles=textToList(e.target.value);})} /></Field>
-    <Field label="Hero Subtitle"><Input value={data.site.heroSubtitle} onChange={e=>patch(d=>{d.site.heroSubtitle=e.target.value;})} /></Field>
-    <Field label="Tagline"><Textarea rows={3} value={data.site.tagline} onChange={e=>patch(d=>{d.site.tagline=e.target.value;})} /></Field>
-    <Field label="Primary CTA"><Input value={data.ui.heroPrimaryCta} onChange={e=>patch(d=>{d.ui.heroPrimaryCta=e.target.value;})} /></Field>
-    <Field label="Secondary CTA"><Input value={data.ui.heroSecondaryCta} onChange={e=>patch(d=>{d.ui.heroSecondaryCta=e.target.value;})} /></Field>
-  </div></Card>;
+  const [uploadError,setUploadError] = useState("");
+  const uploadResume = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+      setUploadError("Please choose a PDF file.");
+      return;
+    }
+    if (file.size > MAX_RESUME_SIZE) {
+      setUploadError("The PDF must be 300 KB or smaller.");
+      return;
+    }
+    setUploadError("");
+    const reader = new FileReader();
+    reader.onerror = () => setUploadError("Could not read the selected PDF.");
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== "string") {
+        setUploadError("Could not read the selected PDF.");
+        return;
+      }
+      patch(d=>{d.resume={fileName:file.name,data:result};});
+    };
+    reader.readAsDataURL(file);
+  };
+  return <div className="space-y-4">
+    <Card title="Hero"><div className="grid md:grid-cols-2 gap-4">
+      <Field label="Roles (one per line)"><Textarea rows={4} value={listToText(data.site.roles)} onChange={e=>patch(d=>{d.site.roles=textToList(e.target.value);})} /></Field>
+      <Field label="Hero Subtitle"><Input value={data.site.heroSubtitle} onChange={e=>patch(d=>{d.site.heroSubtitle=e.target.value;})} /></Field>
+      <Field label="Tagline"><Textarea rows={3} value={data.site.tagline} onChange={e=>patch(d=>{d.site.tagline=e.target.value;})} /></Field>
+      <Field label="Primary CTA"><Input value={data.ui.heroPrimaryCta} onChange={e=>patch(d=>{d.ui.heroPrimaryCta=e.target.value;})} /></Field>
+      <Field label="Resume Button"><Input value={data.ui.heroResumeCta} onChange={e=>patch(d=>{d.ui.heroResumeCta=e.target.value;})} /></Field>
+      <Field label="Secondary CTA"><Input value={data.ui.heroSecondaryCta} onChange={e=>patch(d=>{d.ui.heroSecondaryCta=e.target.value;})} /></Field>
+    </div></Card>
+    <Card title="Resume PDF">
+      <div className="space-y-3">
+        <Field label="Upload PDF (max 300 KB)">
+          <Input type="file" accept=".pdf,application/pdf" onChange={e=>{uploadResume(e.target.files?.[0]);e.target.value="";}} />
+        </Field>
+        <p className="text-xs text-white/45">The resume button downloads this PDF. When no PDF is uploaded, it displays “Resume will update Soon”.</p>
+        {data.resume && <div className="flex items-center justify-between gap-3 text-sm text-white/70">
+          <span className="truncate">Current file: {data.resume.fileName}</span>
+          <Btn kind="danger" onClick={()=>patch(d=>{d.resume=null;})}>Remove PDF</Btn>
+        </div>}
+        {uploadError && <p role="alert" className="text-sm text-red-300">{uploadError}</p>}
+      </div>
+    </Card>
+  </div>;
 }
 function NavigationEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   return <Card title="Navigation" actions={<Btn kind="primary" onClick={()=>patch(d=>{d.ui.navLinks.push({label:"New",href:"#"});})}>Add Link</Btn>}>
@@ -264,11 +305,23 @@ function ContactEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioDa
   </div></Card>;
 }
 function SocialEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
-  return <Card title="Social Links"><div className="grid md:grid-cols-2 gap-4">
-    <Field label="GitHub"><Input value={data.contact.github} onChange={e=>patch(d=>{d.contact.github=e.target.value;})} /></Field>
-    <Field label="LinkedIn"><Input value={data.contact.linkedin} onChange={e=>patch(d=>{d.contact.linkedin=e.target.value;})} /></Field>
-    <Field label="Instagram"><Input value={data.contact.instagram} onChange={e=>patch(d=>{d.contact.instagram=e.target.value;})} /></Field>
-  </div></Card>;
+  const [editingIndex,setEditingIndex] = useState<number|null>(null);
+  return <Card title="Social Links" actions={<Btn kind="primary" onClick={()=>{const index=data.socialLinks.length;patch(d=>{d.socialLinks.push({label:"",url:""});});setEditingIndex(index);}}>Add Link</Btn>}>
+    <div className="space-y-3">
+      {data.socialLinks.map((link,i)=><div key={i} className="flex flex-col md:flex-row md:items-center gap-2 border border-white/10 rounded-xl p-3">
+        {editingIndex===i ? <>
+          <Input aria-label="Social link name" placeholder="Name (e.g. GitHub)" value={link.label} onChange={e=>patch(d=>{d.socialLinks[i].label=e.target.value;})} />
+          <Input aria-label="Social link URL" placeholder="https://..." value={link.url} onChange={e=>patch(d=>{d.socialLinks[i].url=e.target.value;})} />
+          <Btn onClick={()=>setEditingIndex(null)}>Done</Btn>
+        </> : <>
+          <div className="flex-1 min-w-0"><div className="text-sm font-bold text-white">{link.label || "Unnamed link"}</div><div className="text-xs text-white/45 truncate">{link.url}</div></div>
+          <Btn onClick={()=>setEditingIndex(i)}>Edit</Btn>
+        </>}
+        <Btn kind="danger" onClick={()=>{patch(d=>{d.socialLinks=d.socialLinks.filter((_,index)=>index!==i);});setEditingIndex(current=>current===i?null:current!==null&&current>i?current-1:current);}}>Remove</Btn>
+      </div>)}
+      {!data.socialLinks.length && <p className="text-sm text-white/45">No social links added.</p>}
+    </div>
+  </Card>;
 }
 function ThemeEditor({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   const applyTheme = (theme: PortfolioData["theme"]) => patch(d=>{d.theme={...theme};});

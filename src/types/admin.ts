@@ -5,6 +5,8 @@ export interface ServiceItem { id: string; title: string; specialty: boolean; pr
 export interface SkillCategoryItem { title: string; items: string; badge: string; description?: string; }
 export interface TechItem { name: string; icon: string; color: string; }
 export interface ContactConfig { email: string; phone: string; whatsapp: string; github: string; linkedin: string; instagram: string; }
+export interface SocialLink { label: string; url: string; }
+export interface ResumeFile { fileName: string; data: string; }
 export interface ThemeConfig { accent: string; accentHot: string; bg: string; bg2: string; }
 export interface SiteConfig { name: string; shortName: string; firstLetter: string; restName: string; roles: string[]; heroSubtitle: string; tagline: string; label?: string; title?: string; heroDescription?: string; location?: string; portrait: string; portraitAlt?: string; }
 export interface SEOConfig { title: string; description: string; ogTitle: string; ogDescription: string; }
@@ -13,6 +15,7 @@ export interface UIConfig {
   navLinks: NavLink[];
   navCta: string;
   heroPrimaryCta: string;
+  heroResumeCta: string;
   heroSecondaryCta: string;
   aboutTechLabel: string;
   aboutFocusLabel: string;
@@ -47,6 +50,8 @@ export interface PortfolioData {
   skillCategories: SkillCategoryItem[];
   techStack: TechItem[];
   contact: ContactConfig;
+  socialLinks: SocialLink[];
+  resume: ResumeFile | null;
   theme: ThemeConfig;
   headings: Record<string, { eyebrow: string; title: string }>;
   interests: string[];

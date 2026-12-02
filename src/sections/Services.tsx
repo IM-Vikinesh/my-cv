@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import SectionHeading from "../components/SectionHeading";
@@ -8,7 +8,16 @@ import { usePortfolio } from "../lib/PortfolioContext";
 export default function Services() {
   const { data } = usePortfolio();
   const h = data.headings.services;
-  const [open, setOpen] = useState<string | null>(data.services[0]?.id || null);
+  const specialtyIds = data.services.filter((service) => service.specialty).map((service) => service.id);
+  const specialtyKey = JSON.stringify(specialtyIds);
+  const [open, setOpen] = useState<string | null>(specialtyIds[0] || null);
+  const previousSpecialtyIds = useRef(specialtyIds);
+  useEffect(() => {
+    const previousIds = new Set(previousSpecialtyIds.current);
+    const newlySelected = specialtyIds.find((id) => !previousIds.has(id));
+    setOpen((current) => newlySelected || (current && specialtyIds.includes(current) ? current : specialtyIds[0] || null));
+    previousSpecialtyIds.current = specialtyIds;
+  }, [specialtyKey]);
   return (
     <section id="services" className="px-4 py-20 md:py-28">
       <div className="section-shell">

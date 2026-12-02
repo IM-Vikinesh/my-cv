@@ -1,6 +1,6 @@
 ﻿import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AdminSession, MessageItem, PortfolioData } from "../types/admin";
-import { apiGetData, apiGetMessages, apiPutData, deepMerge, loadAdmin, loadData, loadMessages, saveAdmin, saveData, saveMessages } from "./adminStorage";
+import { apiGetData, apiGetMessages, apiPutData, loadAdmin, loadData, loadMessages, normalizePortfolioData, saveAdmin, saveData, saveMessages } from "./adminStorage";
 import { DEFAULT_DATA } from "./defaultData";
 function ensureUiLinks(d: PortfolioData){const tech={label:"My Tech Stack",href:"#tech"}; if(!d.ui?.navLinks?.some((l:any)=>l.href==="#tech")){const i=d.ui.navLinks.findIndex((l:any)=>l.href==="#contact"); d.ui.navLinks.splice(i>=0?i:d.ui.navLinks.length,0,tech);} if(!d.ui?.footerLinks?.some((l:any)=>l.href==="#tech")){const i=d.ui.footerLinks.findIndex((l:any)=>l.href==="#contact"); d.ui.footerLinks.splice(i>=0?i:d.ui.footerLinks.length,0,{...tech});} if(!d.ui.sectionOrder.includes("tech")){const i=d.ui.sectionOrder.indexOf("contact"); d.ui.sectionOrder.splice(i>=0?i:d.ui.sectionOrder.length,0,"tech");} if(d.ui.sectionVisibility.tech===undefined) d.ui.sectionVisibility.tech=true; return d;}
 
@@ -58,7 +58,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiGetData();
       if (res?.data) {
-        const merged = deepMerge(structuredClone(DEFAULT_DATA), res.data);
+        const merged = normalizePortfolioData(res.data);
         if (res.updatedAt !== lastServerAt.current || !hydrated.current) {
           lastServerAt.current = res.updatedAt || null;
           setDataState(merged); saveData(merged);
@@ -82,7 +82,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(() => ({
     data, setData, saveState, saveError, refreshFromServer, admin, setAdminSession, messages, setMessages, refreshMessages,
     resetData: () => setData(structuredClone(DEFAULT_DATA)),
-    importData: (obj: any) => setData(deepMerge(structuredClone(DEFAULT_DATA), obj)),
+    importData: (obj: any) => setData(normalizePortfolioData(obj)),
     exportData: () => data,
   }), [data, saveState, saveError, admin, messages]);
 

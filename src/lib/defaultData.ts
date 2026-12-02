@@ -45,6 +45,12 @@ export const DEFAULT_DATA: PortfolioData = {
     linkedin: DATA.linkedin,
     instagram: DATA.instagram,
   },
+  socialLinks: [
+    { label: "GitHub", url: DATA.github },
+    { label: "LinkedIn", url: DATA.linkedin },
+    { label: "Instagram", url: DATA.instagram },
+  ],
+  resume: null,
   theme: { accent: "#FF1F3D", accentHot: "#FF4D5E", bg: "#07060A", bg2: "#0E0A12" },
   headings: {
     projects: { eyebrow: "Featured Works", title: "PROJECTS" },
@@ -70,6 +76,7 @@ export const DEFAULT_DATA: PortfolioData = {
     ],
     navCta: "LET'S TALK",
     heroPrimaryCta: "Explore My Work",
+    heroResumeCta: "Resume",
     heroSecondaryCta: "Get In Touch",
     aboutTechLabel: "Technologies",
     aboutFocusLabel: "Areas of Focus",
