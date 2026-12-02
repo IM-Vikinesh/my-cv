@@ -7,6 +7,30 @@ import { useState } from "react";
 export default function Hero({ ready }: { ready: boolean }) {
   const { data } = usePortfolio();
   const [resumeNotice, setResumeNotice] = useState(false);
+  const [resumeDownloadError, setResumeDownloadError] = useState("");
+  const downloadResume = async () => {
+    if (!data.resume) {
+      setResumeDownloadError("");
+      setResumeNotice(true);
+      return;
+    }
+    setResumeNotice(false);
+    setResumeDownloadError("");
+    try {
+      const response = await fetch(data.resume.data);
+      if (!response.ok) throw new Error(`Resume download failed (${response.status}).`);
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = data.resume.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (error) {
+      setResumeDownloadError(error instanceof Error ? error.message : "Could not download the resume.");
+    }
+  };
   const show = (d = 0) => ({
     initial: { opacity: 0, y: 28 },
     animate: ready ? { opacity: 1, y: 0 } : {},
@@ -35,21 +59,15 @@ export default function Hero({ ready }: { ready: boolean }) {
                 className="group/btn px-7 py-3.5 rounded-full glass glass-hover text-xs font-extrabold tracking-[0.14em] uppercase inline-flex items-center gap-2 hover:shadow-[0_0_24px_rgba(var(--red-rgb),0.12)]">
                 {data.ui.heroPrimaryCta} <ArrowRight size={14} className="transition-transform group-hover/btn:translate-x-1" />
               </a>
-              {data.resume ? (
-                <a href={data.resume.data} download={data.resume.fileName}
-                  className="px-7 py-3.5 rounded-full glass glass-hover text-xs font-extrabold tracking-[0.14em] uppercase inline-flex items-center gap-2">
-                  {data.ui.heroResumeCta} <Download size={14} />
-                </a>
-              ) : (
-                <button type="button" onClick={() => setResumeNotice(true)}
-                  className="px-7 py-3.5 rounded-full glass glass-hover text-xs font-extrabold tracking-[0.14em] uppercase inline-flex items-center gap-2">
-                  {data.ui.heroResumeCta} <Download size={14} />
-                </button>
-              )}
+              <button type="button" onClick={downloadResume}
+                className="px-7 py-3.5 rounded-full glass glass-hover text-xs font-extrabold tracking-[0.14em] uppercase inline-flex items-center gap-2">
+                {data.ui.heroResumeCta} <Download size={14} />
+              </button>
               <a href="#contact" onClick={(e) => { e.preventDefault(); document.querySelector("#contact")?.scrollIntoView({ behavior: "smooth" }); }}
                 className="px-7 py-3.5 rounded-full bg-red text-white text-xs font-extrabold tracking-[0.14em] uppercase red-glow hover:bg-white hover:text-red hover:-translate-y-1 hover:shadow-[0_12px_30px_rgba(255,255,255,0.3)] transition-all duration-300">{data.ui.heroSecondaryCta}</a>
             </motion.div>
-            {resumeNotice && !data.resume && <p role="status" className="mt-3 text-sm font-semibold text-red-hot">Resume will update Soon</p>}
+            {resumeNotice && <p role="status" className="mt-3 text-sm font-semibold text-red-hot">Resume will update Soon</p>}
+            {resumeDownloadError && <p role="alert" className="mt-3 text-sm font-semibold text-red-hot">Could not download the resume. {resumeDownloadError}</p>}
           </div>
 
           <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={ready ? { opacity: 1, scale: 1, y: 0 } : {}} transition={{ duration: 1, delay: 0.18, ease: [0.22, 1, 0.36, 1] as any }}

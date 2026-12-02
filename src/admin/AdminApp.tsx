@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePortfolio } from "../lib/PortfolioContext";
 import { apiChangePassword, apiClearMessages, apiDeleteMessage, apiLogin, downloadJson, loadAdmin } from "../lib/adminStorage";
+import { resolveGithubPdfUrl } from "../lib/utils";
 import { DEFAULT_DATA } from "../lib/defaultData";
 import type { MessageItem, PortfolioData } from "../types/admin";
 
@@ -176,6 +177,7 @@ function SiteSEO({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>v
 }
 function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>void)=>void}) {
   const [uploadError,setUploadError] = useState("");
+  const [resumeUrl,setResumeUrl] = useState(data.resume?.data.startsWith("https:") ? data.resume.data : "");
   const resumeInput = useRef<HTMLInputElement>(null);
   const uploadResume = (file: File | undefined) => {
     if (!file) return;
@@ -196,9 +198,23 @@ function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>v
         setUploadError("Could not read the selected PDF.");
         return;
       }
+      setResumeUrl("");
       patch(d=>{d.resume={fileName:file.name,data:result};});
     };
     reader.readAsDataURL(file);
+  };
+  const saveResumeUrl = () => {
+    const url = resolveGithubPdfUrl(resumeUrl);
+    if (!url) {
+      setUploadError("Enter a valid GitHub PDF link (blob or raw URL).");
+      return;
+    }
+    const pathFileName = new URL(url).pathname.split("/").pop() || "resume.pdf";
+    let fileName = pathFileName;
+    try { fileName = decodeURIComponent(pathFileName); } catch { /* retain the URL-encoded name */ }
+    setUploadError("");
+    patch(d=>{d.resume={fileName,data:url};});
+    setResumeUrl(url);
   };
   return <div className="space-y-4">
     <Card title="Profile"><div className="grid md:grid-cols-2 gap-4">
@@ -211,14 +227,23 @@ function Profile({data,patch}:{data:PortfolioData;patch:(fn:(d:PortfolioData)=>v
     <Card title="Resume PDF">
       <div className="space-y-3">
         <input ref={resumeInput} type="file" accept=".pdf,application/pdf" aria-label="Upload resume PDF" className="hidden" onChange={e=>{uploadResume(e.target.files?.[0]);e.target.value="";}} />
-        <p className="text-xs text-white/45">Add, replace, or delete the PDF downloaded from the Resume button in the hero section. Maximum file size: 300 KB.</p>
+        <p className="text-xs text-white/45">Add, replace, or delete the PDF downloaded from the Resume button in the hero section.</p>
         {data.resume && <div className="flex items-center justify-between gap-3 text-sm text-white/70">
           <span className="truncate">Current file: {data.resume.fileName}</span>
         </div>}
         <div className="flex flex-wrap gap-2">
           {!data.resume && <Btn kind="primary" onClick={()=>resumeInput.current?.click()}>Add Resume</Btn>}
           {data.resume && <Btn onClick={()=>resumeInput.current?.click()}>Edit / Replace Resume</Btn>}
-          {data.resume && <Btn kind="danger" onClick={()=>patch(d=>{d.resume=null;})}>Delete Resume</Btn>}
+          {data.resume && <Btn kind="danger" onClick={()=>{setResumeUrl("");patch(d=>{d.resume=null;});}}>Delete Resume</Btn>}
+        </div>
+        <div className="space-y-2 border-t border-white/10 pt-3">
+          <Field label="GitHub PDF URL">
+            <Input value={resumeUrl} placeholder="https://github.com/owner/repo/blob/main/public/resume/resume.pdf" onChange={e=>setResumeUrl(e.target.value)} />
+          </Field>
+          <div className="flex flex-wrap items-center gap-3">
+            <Btn kind="primary" onClick={saveResumeUrl}>Use GitHub PDF</Btn>
+            <span className="text-xs text-white/45">Accepts GitHub blob or raw.githubusercontent.com URLs. Store project PDFs in public/resume.</span>
+          </div>
         </div>
         {uploadError && <p role="alert" className="text-sm text-red-300">{uploadError}</p>}
       </div>
