@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-export const SESSION_TTL_MS = 1000 * 60 * 5;
+export const SESSION_TTL_MS = 1000 * 60 * 10;
 export const MAX_MESSAGES = 200;
 
 export class AppError extends Error {

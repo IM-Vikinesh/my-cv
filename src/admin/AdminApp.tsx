@@ -138,7 +138,7 @@ export default function AdminApp() {
     <aside className="w-64 shrink-0 border-r border-white/10 p-4 sticky top-0 h-screen overflow-y-auto bg-black/20">
       <div className="mb-5"><div className="text-red text-[10px] font-bold tracking-[0.25em] uppercase">Portfolio Admin</div><div className="font-display text-2xl mt-1">Dashboard</div><div className="text-xs text-white/45 mt-2">{saveState==="saving"?"Saving...":saveState==="saved"?"Saved - live everywhere":saveState==="error"?saveError||"Save failed":"Ready"}</div></div>
       <nav className="space-y-1">{sections.map(s => <button key={s} onClick={()=>setSection(s)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${section===s?"bg-red/15 text-white border border-red/25":"text-white/65 hover:bg-white/5"}`}>{s}</button>)}</nav>
-      <div className="mt-6 space-y-2"><Btn onClick={()=>{window.location.hash="";}}>View Site</Btn><Btn kind="danger" onClick={()=>{setAdminSession(null); window.location.hash="";}}>Logout</Btn></div>
+      <div className="mt-6 space-y-2"><Btn onClick={()=>{window.location.hash="";}}>View Site</Btn><Btn kind="danger" onClick={()=>{setAdminSession(null); window.location.hash="#admin";}}>Logout</Btn></div>
     </aside>
     <main className="flex-1 p-6 md:p-8 space-y-5 overflow-x-hidden">
       <div className="flex items-center justify-between gap-4"><h2 className="font-display text-4xl">{section}</h2><div className="text-xs text-white/40">Signed in as {admin?.username || "admin"}</div></div>

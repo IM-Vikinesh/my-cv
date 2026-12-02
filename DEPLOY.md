@@ -70,7 +70,7 @@ Two things worth knowing:
   effect. To go back to env-var control, delete the `config/admin` document in Firestore,
   which restores `ADMIN_TOKEN`.
 - `SESSION_SECRET` is separate on purpose: changing your password does **not** sign your
-  other devices out. Only changing `SESSION_SECRET` (or waiting out the 14-day session)
+  other devices out. Only changing `SESSION_SECRET` (or waiting out the 10-minute session)
   does that.
 
 Sign-in is rate limited to 8 wrong attempts per address, after which that address is
@@ -79,7 +79,7 @@ locked out for 15 minutes. A successful sign-in clears the counter.
 ## What changed
 
 - `api/auth.js` &mdash; checks the password against `ADMIN_TOKEN` and returns a signed,
-  14-day session token. The password is no longer written anywhere in `index.html`, so
+  10-minute session token. The password is no longer written anywhere in `index.html`, so
   it can no longer be read by viewing the page source.
 - `api/data.js` &mdash; `GET` returns the shared content (public, it is a portfolio),
   `PUT` replaces it and requires a valid session.

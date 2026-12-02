@@ -1,7 +1,7 @@
 ﻿import type { AdminSession, MessageItem, PortfolioData } from "../types/admin";
 import { ADMIN_KEY, DEFAULT_DATA, MESSAGES_KEY, STORAGE_KEY } from "./defaultData";
 
-const ADMIN_SESSION_TTL_MS = 5 * 60 * 1000;
+const ADMIN_SESSION_TTL_MS = 10 * 60 * 1000;
 
 export function deepMerge<T>(base: T, override: any): T {
   if (Array.isArray(base)) return (Array.isArray(override) ? override : base) as T;
